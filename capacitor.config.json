@@ -1,0 +1,9 @@
+{
+  "appId": "com.fibla.diaria",
+  "appName": "Diaria",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f6f1e7" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_diaria", "iconColor": "#c0703b" }
+  }
+}
