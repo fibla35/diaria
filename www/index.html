@@ -63,7 +63,7 @@ h1,h2,h3{margin:0;font-weight:600}
 .empty{text-align:center;padding:40px 20px;color:var(--muted)}
 .empty .big{font-size:52px;margin-bottom:8px}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;align-items:center;padding:8px 10px calc(var(--sb) + 8px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);width:62px}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);width:64px}
 .nav button.on{color:var(--ink)}
 .nav .plus{width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;margin-top:-26px;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 45%,transparent)}
 .nav .plus svg{width:28px;height:28px;stroke-width:2.2}
@@ -228,6 +228,40 @@ input[type=time]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .onb h1{font-family:var(--fs);font-size:32px;line-height:1.15;text-align:center;margin-bottom:12px}
 .onb p{color:var(--muted);text-align:center;font-size:16px;line-height:1.5;margin:0 0 20px}
 .onb .ticks{margin:0 auto;display:flex;flex-direction:column;gap:10px;font-size:15px}
+/* planificador */
+.tgroup{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.task{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);flex:none;display:grid;place-items:center;transition:.15s}
+.chk svg{width:16px;height:16px;stroke-width:3}
+.chk.p1{border-color:#e0a030}.chk.p2{border-color:#d0453a}
+.chk.on{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.task .tt{flex:1;min-width:0;padding-top:2px}
+.task .tt b{font-weight:500;font-size:15.5px;display:block;word-wrap:break-word}
+.task.done .tt b{text-decoration:line-through;color:var(--muted)}
+.tmeta{font-size:12px;color:var(--muted);display:flex;gap:10px;margin-top:3px;flex-wrap:wrap}
+.tmeta .late{color:#d0453a;font-weight:600}
+.week{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr)) 28px;gap:5px;align-items:center;margin-bottom:14px}
+.week>button.arr{height:56px;display:grid;place-items:center;color:var(--muted)}
+.week>button.arr svg{width:18px;height:18px}
+.wday{padding:7px 0;border-radius:14px;text-align:center;background:var(--card);border:1px solid var(--line);position:relative}
+.wday small{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase}
+.wday b{font-size:18px;font-family:var(--fs);font-weight:600}
+.wday.today{border:2px solid var(--accent)}
+.wday.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.wday.on small{color:var(--bg);opacity:.75}
+.wday i{display:block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:2px auto 0}
+.wday i.no{background:transparent}
+.qadd{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 4px 4px 14px;margin-bottom:6px}
+.qadd input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:10px 0;outline:none}
+.qadd button{width:42px;height:42px;border-radius:11px;background:var(--accent);color:var(--on);display:grid;place-items:center;flex:none}
+.qhint{font-size:12px;color:var(--muted);margin:0 4px 14px}
+.prog{height:8px;border-radius:9px;background:var(--bg);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;background:var(--accent);border-radius:9px;transition:.3s}
+.sech{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 8px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.sech button{color:var(--accent);text-transform:none;letter-spacing:0;font-size:13px}
+.day .tdot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:2px;background:var(--accent)}
+.optrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin:12px 0 6px}
+.testbar{background:repeating-linear-gradient(45deg,#f5c84c22,#f5c84c22 10px,transparent 10px,transparent 20px);border:1px dashed #d4a017}
 #toast{position:fixed;left:50%;bottom:calc(var(--sb) + 100px);transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:14px;z-index:100;opacity:0;transition:.25s;pointer-events:none;max-width:86vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%)}
 .otd{display:flex;gap:12px;align-items:center}
@@ -252,7 +286,9 @@ input[type=time]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 <script>
 'use strict';
 /* ================= Diaria — diario privado · v1.0 ================= */
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.1.0';
+/* ⚠️ Versión de pruebas: todo Premium desbloqueado. Poner en false antes de publicar en Google Play. */
+const TEST_UNLOCK=true;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -284,7 +320,10 @@ const ICON={
  x:P+'<path d="M6 6l12 12M18 6 6 18"/></svg>',
  share:P+'<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg>',
  crown:P+'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
- del:P+'<path d="M9 6h11v12H9l-6-6z"/><path d="m12 10 4 4M16 10l-4 4"/></svg>'
+ del:P+'<path d="M9 6h11v12H9l-6-6z"/><path d="m12 10 4 4M16 10l-4 4"/></svg>',
+ plan:P+'<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.6 1.6L8 4.7M3.5 12l1.6 1.6L8 10.7M3.5 18l1.6 1.6L8 16.7"/></svg>',
+ gear:P+'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
+ clock:P+'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
 };
 const LOGO=c=>`<svg viewBox="0 0 64 64" class="logo"><rect width="64" height="64" rx="16" fill="${c||'var(--accent)'}"/><g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M20 38a12 12 0 0 1 24 0"/><path d="M32 15v5M18.5 21.5l3.5 3.5M45.5 21.5 42 25M12 38h4M48 38h4"/><path d="M14 46h36"/></g></svg>`;
 
@@ -380,10 +419,11 @@ const DB={db:null,mem:{meta:new Map,entries:new Map,photos:new Map},
 /* ---------- estado ---------- */
 const DEF={name:'',theme:'papel',font:'sans',size:17,pin:null,salt:null,lock:false,rem:false,remTime:'21:30',
  journals:[{id:'j1',n:'Personal',c:'#c0703b'}],pro:false,proDemo:false,onb:false,lastBackup:0,created:Date.now(),opens:0,rated:false};
-let S={...DEF},E=[],M={};
-const ui={tab:'hoy',q:'',tag:null,journal:'all',searching:false,calY:new Date().getFullYear(),calM:new Date().getMonth(),calMode:'mes',pixY:new Date().getFullYear()};
+let S={...DEF},E=[],M={},T=[];
+const ui={planMode:'dia',planDay:ymd(new Date()),tab:'hoy',q:'',tag:null,journal:'all',searching:false,calY:new Date().getFullYear(),calM:new Date().getMonth(),calMode:'mes',pixY:new Date().getFullYear()};
 const saveS=()=>DB.put('meta','settings',S).catch(()=>{});
 const saveM=()=>DB.put('meta','moods',M).catch(()=>{});
+const saveT=()=>DB.put('meta','tasks',T).catch(()=>{});
 
 /* ---------- fotos ---------- */
 const PURL={};
@@ -441,13 +481,13 @@ const journalOf=id=>S.journals.find(j=>j.id===id)||S.journals[0];
 function render(){$('#app').innerHTML=`<main class="main" id="main"></main>
  <nav class="nav">
   <button data-act="tab" data-v="hoy">${ICON.home}<span>Diario</span></button>
+  <button data-act="tab" data-v="plan">${ICON.plan}<span>Plan</span></button>
+  <button class="plus" data-act="new" aria-label="Nuevo">${ICON.plus}</button>
   <button data-act="tab" data-v="cal">${ICON.cal}<span>Calendario</span></button>
-  <button class="plus" data-act="new" aria-label="Nueva entrada">${ICON.plus}</button>
-  <button data-act="tab" data-v="stats">${ICON.stats}<span>Estadísticas</span></button>
-  <button data-act="tab" data-v="ajustes">${ICON.set}<span>Ajustes</span></button>
+  <button data-act="tab" data-v="stats">${ICON.stats}<span>Progreso</span></button>
  </nav>`;renderTab()}
 function renderTab(keepScroll){const m=$('#main');if(!m)return;const sc=m.scrollTop;
- m.innerHTML=({hoy:vHoy,cal:vCal,stats:vStats,ajustes:vAjustes})[ui.tab]();
+ m.innerHTML=({hoy:vHoy,plan:vPlan,cal:vCal,stats:vStats,ajustes:vAjustes})[ui.tab]();
  $$('.nav [data-act=tab]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.tab));
  hydrate(m);if(keepScroll)m.scrollTop=sc;else m.scrollTop=0;
  if(ui.tab==='hoy'&&ui.searching){const i=$('#q');if(i&&document.activeElement!==i&&!ui.q)i.focus()}}
@@ -474,12 +514,13 @@ function vHoy(){const t=today(),hr=new Date().getHours();const greet=hr<6?'Buena
  const st=streaks(),mt=M[t];const tags=allTags();const nag=E.length>=5&&Date.now()-(S.lastBackup||0)>30*864e5;
  const todays=E.filter(e=>e.date===t).length;
  return `<header class="top"><div><div class="sub">${capz(fmtLong(t))}</div><h1>${greet}${S.name?',<br>'+esc(S.name):''}</h1></div>
-  <button class="ic" data-act="search" aria-label="Buscar">${ui.searching?ICON.x:ICON.search}</button></header>
+  <div style="display:flex;gap:8px"><button class="ic" data-act="search" aria-label="Buscar">${ui.searching?ICON.x:ICON.search}</button><button class="ic" data-act="tab" data-v="ajustes" aria-label="Ajustes">${ICON.set}</button></div></header>
  ${ui.searching?`<div class="searchbox">${ICON.search}<input id="q" type="search" placeholder="Buscar en tu diario…" value="${esc(ui.q)}" data-in="q"></div>`:''}
  ${!ui.searching?`
  <section class="card streak"><span class="fire">${st.cur?'🔥':'🌱'}</span><div style="flex:1"><b>${st.cur} ${st.cur===1?'día':'días'}</b> <span class="sub" style="display:inline">seguidos</span><div class="sub" style="margin:2px 0 0">${st.cur?'Récord: '+st.best+(st.best===1?' día':' días')+' · ¡no rompas la racha!':'Escribe o marca tu ánimo para empezar una racha'}</div></div>${todays?'<span class="badge">HOY ✓</span>':''}</section>
  <section class="card"><h3>¿Cómo te sientes hoy?</h3><div class="moods">${[1,2,3,4,5].map(i=>`<button class="mood${mt===i?' on':''}" data-act="mood" data-v="${i}"><span>${MOODS[i].e}</span><small>${MOODS[i].n}</small></button>`).join('')}</div></section>
  <section class="card prompt" data-act="prompt"><div class="sub">✨ Pregunta del día</div><p>${esc(dailyPrompt())}</p><span class="link">Escribir sobre esto →</span></section>
+ ${homePlan()}
  ${onThisDay()}
  ${nag?`<section class="card" data-act="backup" style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">💾</span><div style="flex:1"><b>Haz una copia de tu diario</b><div class="sub" style="margin:2px 0 0">Todo está solo en este móvil. Guarda una copia por si lo pierdes.</div></div>${ICON.fwd}</section>`:''}`:''}
  ${S.pro&&S.journals.length>1?`<div class="chips"><button class="chip${ui.journal==='all'?' on':''}" data-act="jf" data-v="all">Todos</button>${S.journals.map(j=>`<button class="chip${ui.journal===j.id?' on':''}" data-act="jf" data-v="${j.id}"><span class="jdot" style="background:${j.c}"></span> ${esc(j.n)}</button>`).join('')}</div>`:''}
@@ -490,15 +531,15 @@ function vHoy(){const t=today(),hr=new Date().getHours();const greet=hr<6?'Buena
 function vCal(){const seg=`<div class="seg"><button class="${ui.calMode==='mes'?'on':''}" data-act="calmode" data-v="mes">Mes</button><button class="${ui.calMode==='anio'?'on':''}" data-act="calmode" data-v="anio">Año en píxeles</button></div>`;
  if(ui.calMode==='anio')return vPix(seg);
  const y=ui.calY,m=ui.calM,first=new Date(y,m,1),days=new Date(y,m+1,0).getDate(),off=(first.getDay()+6)%7,t=today();
- const cnt={};E.forEach(e=>{if(byJournal(e))cnt[e.date]=(cnt[e.date]||0)+1});
+ const cnt={};E.forEach(e=>{if(byJournal(e))cnt[e.date]=(cnt[e.date]||0)+1});const tc={};T.forEach(t=>{if(t.date&&!t.done)tc[t.date]=(tc[t.date]||0)+1});
  let g=['L','M','X','J','V','S','D'].map(d=>`<div class="wd">${d}</div>`).join('');for(let i=0;i<off;i++)g+='<div class="day blank"></div>';
  let ne=0,ms=[];for(let d=1;d<=days;d++){const k=y+'-'+pad2(m+1)+'-'+pad2(d);const mo=M[k];if(cnt[k])ne+=cnt[k];if(mo)ms.push(mo);
-  g+=`<button class="day${k===t?' today':''}${k>t?' fut':''}" data-act="day" data-v="${k}" style="${mo?`background:${MOODS[mo].c}55;border-color:${MOODS[mo].c}`:''}">${mo?`<span class="em">${MOODS[mo].e}</span>`:`<span>${d}</span>`}${cnt[k]?'<i class="dot"></i>':''}</button>`}
+  g+=`<button class="day${k===t?' today':''}${k>t?' fut':''}" data-act="day" data-v="${k}" style="${mo?`background:${MOODS[mo].c}55;border-color:${MOODS[mo].c}`:''}">${mo?`<span class="em">${MOODS[mo].e}</span>`:`<span>${d}</span>`}${cnt[k]?'<i class="dot"></i>':''}${tc[k]?'<i class="tdot"></i>':''}</button>`}
  const avg=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:0;
  return `<div class="calhead"><h1>${MES[m]} <span style="color:var(--muted)">${y}</span></h1><div class="navbtns"><button class="ic" data-act="calnav" data-v="-1">${ICON.back}</button><button class="ic" data-act="calnav" data-v="1">${ICON.fwd}</button></div></div>
  ${seg}<div class="cal">${g}</div>
  <div class="kpis" style="margin-top:16px"><div class="kpi"><b>${ne}</b><span>entradas este mes</span></div><div class="kpi"><b>${avg?MOODS[Math.round(avg)].e:'—'}</b><span>${avg?'ánimo medio: '+MOODS[Math.round(avg)].n.toLowerCase():'sin ánimo registrado'}</span></div></div>
- <p class="sub" style="text-align:center">Toca un día para ver o escribir. El color es tu ánimo; el punto, que escribiste.</p>`}
+ <p class="sub" style="text-align:center">Toca un día para ver o escribir. Color = ánimo · punto = escribiste · cuadradito = tareas pendientes.</p>`}
 function vPix(seg){const y=ui.pixY;let h='<div></div>'+MES.map(m=>`<div class="h">${m[0]}</div>`).join('');
  for(let d=1;d<=31;d++){h+=`<div style="text-align:right;padding-right:3px">${d%5===0||d===1?d:''}</div>`;
   for(let m=0;m<12;m++){const dim=new Date(y,m+1,0).getDate();if(d>dim){h+='<div class="c x"></div>';continue}const k=y+'-'+pad2(m+1)+'-'+pad2(d);const mo=M[k];
@@ -537,6 +578,9 @@ function vStats(){const st=streaks();const tw=E.reduce((a,e)=>a+words(e.body)+wo
  return `<header class="top"><div><div class="sub">Tu diario en números</div><h1>Estadísticas</h1></div></header>
  <div class="kpis"><div class="kpi"><b>${E.length}</b><span>entradas</span></div><div class="kpi"><b>${tw.toLocaleString('es-ES')}</b><span>palabras escritas</span></div>
  <div class="kpi"><b>${st.cur} 🔥</b><span>racha actual</span></div><div class="kpi"><b>${st.best}</b><span>mejor racha</span></div></div>
+ ${(()=>{const w=addDays(today(),-6);const done=T.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))>=w).length;const pend=T.filter(t=>!t.done&&t.date&&t.date<=today()).length;
+   const days=[];for(let i=6;i>=0;i--){const k=addDays(today(),-i);days.push({l:DOWS[fromYmd(k).getDay()],v:T.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===k).length})}const mx=Math.max(...days.map(d=>d.v),1);
+   return `<section class="card"><h3>Planificador · últimos 7 días</h3><div class="kpis" style="margin-bottom:6px"><div class="kpi" style="background:var(--bg)"><b>${done}</b><span>tareas hechas</span></div><div class="kpi" style="background:var(--bg)"><b>${pend}</b><span>pendientes para hoy</span></div></div>${bars(days,mx)}</section>`})()}
  <section class="card"><h3>Ánimo · últimos 30 días</h3>${lineChart()}</section>
  <section class="card"><h3>Cómo te has sentido</h3>${ms.length?bars(dist,dmax):'<p class="sub">Aún no has marcado tu ánimo.</p>'}</section>
  ${proCard('Ánimo por día de la semana',wc.some(Boolean)?bars(wdi,5)+(best?`<p class="sub" style="margin:10px 0 0">Tu mejor día suele ser el <b>${best.l.toLowerCase()}</b>.</p>`:''):'<p class="sub">Necesitas registrar más días.</p>',fakeBars)}
@@ -548,7 +592,8 @@ function vStats(){const st=streaks();const tw=E.reduce((a,e)=>a+words(e.body)+wo
 const sw=on=>`<span class="sw${on?' on':''}"></span>`;
 function vAjustes(){const th=THEMES[S.theme]||THEMES.papel;
  return `<header class="top"><div><div class="sub">Diaria ${APP_VERSION}</div><h1>Ajustes</h1></div></header>
- ${S.pro?`<section class="card probanner"><h3>👑 Diaria Premium activo</h3><p>${S.proDemo?'Modo demostración (versión web).':'Gracias por apoyar un diario privado y sin anuncios.'}</p></section>`
+ ${TEST_UNLOCK?`<section class="card testbar"><h3>🧪 Versión de pruebas</h3><p class="sub" style="margin:0">Todo Premium está desbloqueado para probar. Antes de publicar hay que desactivarlo.</p><div class="gap"></div><button class="btn ghost" data-act="paypreview">Ver la pantalla de Premium</button></section>`:''}
+ ${S.pro?`<section class="card probanner"><h3>👑 Diaria Premium activo</h3><p>${TEST_UNLOCK?'Desbloqueado para pruebas.':S.proDemo?'Modo demostración (versión web).':'Gracias por apoyar un diario privado y sin anuncios.'}</p></section>`
  :`<section class="card probanner" data-act="pay" data-v="ajustes"><h3>👑 Hazte Premium</h3><p>Copias en Google Drive, varios diarios, plantillas, notas de voz, temas y estadísticas avanzadas.</p></section>`}
  <div class="gtitle">Perfil</div><div class="group">
   <button class="rowi" data-act="setname"><span class="emo">👤</span><div class="l">Tu nombre</div><span class="v">${esc(S.name)||'—'}</span></button></div>
@@ -561,6 +606,7 @@ function vAjustes(){const th=THEMES[S.theme]||THEMES.papel;
   ${S.lock?`<button class="rowi" data-act="chpin"><span class="emo">🔑</span><div class="l">Cambiar PIN</div>${ICON.fwd}</button><button class="rowi" data-act="locknow"><span class="emo">🙈</span><div class="l">Bloquear ahora</div>${ICON.fwd}</button>`:''}
   <button class="rowi" data-act="privacy"><span class="emo">🛡️</span><div class="l">Dónde se guarda mi diario<small>Solo en este móvil. Nadie más puede leerlo.</small></div>${ICON.fwd}</button></div>
  <div class="gtitle">Hábito</div><div class="group">
+  <button class="rowi" data-act="tab" data-v="stats"><span class="emo">📊</span><div class="l">Progreso y estadísticas</div>${ICON.fwd}</button>
   <button class="rowi" data-act="rem"><span class="emo">⏰</span><div class="l">Recordatorio diario<small>${isNative()?'Una notificación para escribir':'Funciona en la app instalada'}</small></div>${sw(S.rem)}</button>
   ${S.rem?`<div class="rowi"><span class="emo">🕘</span><div class="l">Hora</div><input type="time" value="${S.remTime}" data-in="remTime"></div>`:''}</div>
  <div class="gtitle">Diarios ${S.pro?'':'<span class="badge">PREMIUM</span>'}</div><div class="group">
@@ -575,14 +621,24 @@ function vAjustes(){const th=THEMES[S.theme]||THEMES.papel;
  <div class="gtitle">Diaria</div><div class="group">
   ${S.pro?'':`<button class="rowi" data-act="restore"><span class="emo">♻️</span><div class="l">Restaurar compras</div>${ICON.fwd}</button>`}
   <button class="rowi" data-act="rate"><span class="emo">⭐</span><div class="l">Valorar la app</div>${ICON.fwd}</button>
-  ${S.proDemo?`<button class="rowi" data-act="demooff"><span class="emo">🧪</span><div class="l">Desactivar Premium de prueba</div>${ICON.fwd}</button>`:''}
+  ${S.proDemo&&!TEST_UNLOCK?`<button class="rowi" data-act="demooff"><span class="emo">🧪</span><div class="l">Desactivar Premium de prueba</div>${ICON.fwd}</button>`:''}
   <button class="rowi" data-act="wipe"><span class="emo">🗑️</span><div class="l" style="color:#c0392b">Borrar todo el diario</div></button></div>
  <p class="sub" style="text-align:center;margin:20px 0">Diaria ${APP_VERSION} · Hecho con cariño en Catalunya</p>`}
 
 /* ---------- acciones (delegación) ---------- */
 const ACT={
  tab:el=>{ui.tab=el.dataset.v;vib();renderTab()},
- new:()=>{vib(12);openEditor(null,{date:today()})},
+ new:()=>{vib(12);if(ui.tab==='plan')openTask(null,{date:ui.planMode==='algun'?null:(ui.planMode==='dia'?ui.planDay:today())});else openEditor(null,{date:today()})},
+ pmode:el=>{ui.planMode=el.dataset.v;renderTab()},
+ pday:el=>{ui.planDay=el.dataset.v;renderTab(true)},
+ pweek:el=>{ui.planDay=addDays(ui.planDay,7*(+el.dataset.v));renderTab(true)},
+ ptoday:()=>{ui.planDay=today();ui.planMode='dia';renderTab(true)},
+ tchk:el=>toggleTask(el.dataset.id),
+ tedit:el=>openTask(el.dataset.id),
+ qadd:()=>quickAdd(),
+ tlate:()=>{const t0=today();T.forEach(t=>{if(!t.done&&t.date&&t.date<t0){t.date=t0;taskNotif(t)}});saveT();refreshAll();toast('Tareas movidas a hoy')},
+ tclear:async()=>{const n=T.filter(t=>t.done).length;if(!n)return;if(await ask('¿Borrar completadas?',`Se eliminarán ${n} tareas hechas.`,'Borrar',true)){T=T.filter(t=>!t.done);saveT();refreshAll()}},
+ paypreview:()=>openPaywall('ajustes',true),
  open:el=>openView(el.dataset.id),
  mood:el=>{const v=+el.dataset.v;const t=today();if(M[t]===v)delete M[t];else{M[t]=v;vib(15)}saveM();renderTab(true);if(M[t])toast(MOODS[v].e+' Anotado. ¿Quieres contar por qué? Pulsa +')},
  prompt:()=>openEditor(null,{date:today(),prompt:dailyPrompt()}),
@@ -612,6 +668,7 @@ const ACT={
  wipe:()=>wipeAll()
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||!ACT[el.dataset.act])return;if(el.closest('#layer')&&!el.closest('.sheet,.screen'))return;ACT[el.dataset.act](el,e)});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='qa'&&e.key==='Enter'){e.preventDefault();quickAdd()}});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.in;if(!k)return;
  if(k==='q'){ui.q=e.target.value;$('#list').innerHTML=listHTML();hydrate($('#list'))}
  else if(k==='size'){S.size=+e.target.value;applyTheme();e.target.closest('.rowi').querySelector('.v').textContent=S.size;saveS()}
@@ -726,11 +783,14 @@ function openView(id){const el=document.createElement('div');el.className='scree
 async function viewer(pid){const v=document.createElement('div');v.className='viewer';v.innerHTML=`<img src="${await photoURL(pid)}">`;$('#layer').appendChild(v);push(v,null);v.onclick=()=>pop()}
 
 /* día del calendario */
-function openDay(k){const list=sorted(E.filter(e=>e.date===k&&byJournal(e)));const mo=M[k];
- if(!list.length&&k<=today()){openEditor(null,{date:k});return}
- if(k>addDays(today(),1)){toast('Ese día aún no ha llegado 🙂');return}
- sheet(`<h2>${capz(fmtLong(k))}</h2>${mo?`<p>${MOODS[mo].e} Te sentiste ${MOODS[mo].n.toLowerCase()}</p>`:'<p>Sin ánimo registrado</p>'}<div>${list.map(card).join('')}</div><div class="gap"></div><button class="btn" data-k="new">${ICON.plus} Escribir en este día</button>`,(el,o)=>{
-  hydrate(el);el.querySelector('[data-k=new]').onclick=()=>{closeSheet(o);setTimeout(()=>openEditor(null,{date:k}),200)};
+function openDay(k){const list=sorted(E.filter(e=>e.date===k&&byJournal(e)));const mo=M[k];const tl=sortTasks(T.filter(t=>t.date===k));const fut=k>today();
+ sheet(`<h2>${capz(fmtLong(k))}</h2>${fut?'<p>Planifica este día</p>':mo?`<p>${MOODS[mo].e} Te sentiste ${MOODS[mo].n.toLowerCase()}</p>`:'<p>Sin ánimo registrado</p>'}
+  ${tl.length?`<div class="sech">Tareas</div><div class="tgroup">${tl.map(taskRow).join('')}</div>`:''}
+  ${list.length?`<div class="sech">Diario</div><div>${list.map(card).join('')}</div>`:''}
+  <div class="gap"></div><div class="row2"><button class="btn ghost" data-k="task">${ICON.plan} Tarea</button>${fut?'':`<button class="btn" data-k="new">${ICON.edit} Escribir</button>`}</div>`,(el,o)=>{
+  hydrate(el);const nb=el.querySelector('[data-k=new]');if(nb)nb.onclick=()=>{closeSheet(o);setTimeout(()=>openEditor(null,{date:k}),200)};
+  el.querySelector('[data-k=task]').onclick=()=>{closeSheet(o);setTimeout(()=>openTask(null,{date:k}),200)};
+  o.refresh=()=>{const g=el.querySelector('.tgroup');if(g)g.innerHTML=sortTasks(T.filter(t=>t.date===k)).map(taskRow).join('')};
   $$('.ecard',el).forEach(c=>c.onclick=ev=>{ev.stopPropagation();closeSheet(o);setTimeout(()=>openView(c.dataset.id),200)})})}
 
 /* ---------- temas y letra ---------- */
@@ -800,7 +860,7 @@ async function shareText(text,title){const SH=cap('Share');try{if(SH){await SH.s
  try{await navigator.clipboard.writeText(text);toast('Copiado al portapapeles')}catch(e){toast('No se pudo compartir')}}
 async function buildBackup(){const photos={};for(const id of await DB.keys('photos')){const b=await DB.get('photos',id);if(b)photos[id]=await blobToDataURL(b)}
  const s={...S};delete s.pin;delete s.salt;delete s.lock;delete s.pro;delete s.proDemo;
- return JSON.stringify({app:'diaria',v:1,exported:new Date().toISOString(),settings:s,moods:M,entries:E,photos})}
+ return JSON.stringify({app:'diaria',v:2,exported:new Date().toISOString(),settings:s,moods:M,entries:E,tasks:T,photos})}
 async function exportBackup(){toast('Preparando copia…');const json=await buildBackup();const ok=await saveFile('Diaria-copia-'+today()+'.json',json,'application/json');
  if(ok){S.lastBackup=Date.now();saveS();renderTab(true);if(!isNative())toast('Copia descargada ✓')}}
 function importBackup(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
@@ -809,6 +869,7 @@ function importBackup(){const i=document.createElement('input');i.type='file';i.
   toast('Restaurando…');for(const [id,u] of Object.entries(d.photos||{})){try{await DB.put('photos',id,await dataURLToBlob(u))}catch(e){}}
   for(const e of d.entries){e.tags=e.tags||[];e.photos=e.photos||[];await DB.put('entries',e.id,e);const k=E.findIndex(x=>x.id===e.id);if(k>=0)E[k]=e;else E.push(e)}
   Object.assign(M,d.moods||{});saveM();
+  (d.tasks||[]).forEach(t=>{const k=T.findIndex(x=>x.id===t.id);if(k>=0)T[k]=t;else T.push(t)});saveT();
   if(d.settings&&d.settings.journals){d.settings.journals.forEach(j=>{if(!S.journals.find(x=>x.id===j.id))S.journals.push(j)})}
   if(!S.name&&d.settings&&d.settings.name)S.name=d.settings.name;saveS();refreshAll();toast('Copia restaurada ✓ ('+d.entries.length+' entradas)',2600)
  }catch(e){toast('Ese archivo no es una copia válida de Diaria',2600)}};i.click()}
@@ -839,7 +900,7 @@ function openDrive(){sheet(`<h2>☁️ Copia en Google Drive</h2><p>Tu diario se
  <div class="gap"></div><button class="btn" data-k="now">Copiar ahora</button><div class="gap"></div>
  <p class="fine">Mientras se activa la conexión directa con Drive, «Copiar ahora» abre el menú para compartir: elige <b>Drive</b> y se guardará allí.</p>`,(el,o)=>{
  el.querySelector('[data-k=now]').onclick=()=>{closeSheet(o);exportBackup()}})}
-async function wipeData(){await DB.clear('entries');await DB.clear('photos');await DB.clear('meta');E=[];M={};try{schedReminderCancel()}catch(e){}}
+async function wipeData(){await DB.clear('entries');await DB.clear('photos');await DB.clear('meta');E=[];M={};T=[];try{schedReminderCancel()}catch(e){}}
 async function wipeAll(){if(!await ask('¿Borrar todo el diario?','Se eliminarán <b>todas</b> las entradas, fotos y ajustes de este móvil. No se puede deshacer. Si quieres conservarlo, haz antes una copia.','Continuar',true))return;
  const v=await askText('Escribe BORRAR para confirmar','','BORRAR','Borrar definitivamente');if(v!=='BORRAR'){if(v!==null)toast('No se ha borrado nada');return}
  const pro=S.pro,demo=S.proDemo;await wipeData();S={...DEF,pro,proDemo:demo};saveS();location.reload()}
@@ -864,7 +925,7 @@ const Billing={ready:false,
    st.initialize([C.Platform.GOOGLE_PLAY]).then(()=>{this.check();setTimeout(()=>this.check(true),4000)})}catch(e){}},
  check(final){const st=this.st();if(!st)return;let own=false;PIDS.forEach(id=>{try{const p=st.get(id);if(p&&p.owned)own=true}catch(e){}});
   if(own&&!S.pro){S.pro=true;S.proDemo=false;saveS();applyTheme();refreshAll();const pw=stack.find(s=>s.paywall);if(pw){popTo(pw);pop()}toast('👑 ¡Bienvenido a Diaria Premium!',3000)}
-  else if(final&&!own&&S.pro&&!S.proDemo){S.pro=false;saveS();applyTheme();refreshAll()}},
+  else if(final&&!own&&S.pro&&!S.proDemo&&!TEST_UNLOCK){S.pro=false;saveS();applyTheme();refreshAll()}},
  price(id){try{const p=this.st()&&this.st().get(id);const pr=p&&p.pricing&&p.pricing.price;if(pr)return pr}catch(e){}return PRICES[id]},
  buy(id){const st=this.st();if(!st){return ask('Versión web','Aquí no se puede comprar. ¿Quieres activar <b>Premium de prueba</b> para ver todas las funciones?','Activar Premium de prueba').then(ok=>{if(ok){S.pro=true;S.proDemo=true;saveS();applyTheme();refreshAll();const pw=stack.find(s=>s.paywall);if(pw){popTo(pw);pop()}toast('👑 Premium de prueba activado')}})}
   try{const p=st.get(id);const of=p&&p.getOffer();if(!of)return toast('La tienda no está disponible ahora mismo.',2600);
@@ -874,15 +935,16 @@ const Billing={ready:false,
 };
 document.addEventListener('deviceready',()=>Billing.init(),false);setTimeout(()=>Billing.init(),1500);
 
-const PW_REASON={stats:'Descubre qué días te sientes mejor y qué palabras definen tu vida.',journals:'Separa tu vida en varios diarios: personal, sueños, viajes, trabajo…',photos:`La versión gratis permite ${FREE_PHOTOS} fotos por entrada. Con Premium, sin límite.`,
+const PW_REASON={plan:'Tareas que se repiten solas y avisos a la hora exacta.',stats:'Descubre qué días te sientes mejor y qué palabras definen tu vida.',journals:'Separa tu vida en varios diarios: personal, sueños, viajes, trabajo…',photos:`La versión gratis permite ${FREE_PHOTOS} fotos por entrada. Con Premium, sin límite.`,
  voice:'Habla y Diaria lo escribe por ti.',templates:'Plantillas para gratitud, revisión semanal, sueños, trading y más.',themes:'Temas y letras para que tu diario sea tuyo.',pdf:'Convierte tu diario en un libro con fotos.',drive:'Que nunca pierdas tus recuerdos, aunque pierdas el móvil.'};
-function openPaywall(reason){if(S.pro)return toast('Ya eres Premium 👑');let sel='pro_anual';
+function openPaywall(reason,preview){if(S.pro&&!preview)return toast('Ya eres Premium 👑');let sel='pro_anual';
  const el=screen('',`<div class="pw-hero">${LOGO()}<h1>Diaria Premium</h1><p>${PW_REASON[reason]||'Todo lo que necesitas para un diario de verdad.'}</p></div>
  <div class="feat"><span class="e">☁️</span><div><b>Copia en tu Google Drive</b><small>Cambia de móvil sin perder ni un recuerdo</small></div></div>
  <div class="feat"><span class="e">📚</span><div><b>Varios diarios</b><small>Personal, sueños, viajes, trabajo, trading…</small></div></div>
  <div class="feat"><span class="e">🎙️</span><div><b>Dictado por voz</b><small>Habla y se escribe solo</small></div></div>
  <div class="feat"><span class="e">📊</span><div><b>Estadísticas avanzadas</b><small>Tu ánimo por día, etiquetas y palabras</small></div></div>
  <div class="feat"><span class="e">🧩</span><div><b>10 plantillas</b><small>Gratitud, mañana, noche, semana, sueños…</small></div></div>
+ <div class="feat"><span class="e">🗓️</span><div><b>Planificador avanzado</b><small>Tareas que se repiten y avisos a su hora</small></div></div>
  <div class="feat"><span class="e">📷</span><div><b>Fotos ilimitadas</b><small>Sin límite por entrada</small></div></div>
  <div class="feat"><span class="e">🎨</span><div><b>9 temas y 5 letras</b><small>Sepia, Bosque, Medianoche, Manuscrita…</small></div></div>
  <div class="feat"><span class="e">📕</span><div><b>Libro de tu diario</b><small>Tus entradas y fotos en PDF</small></div></div>
@@ -895,8 +957,105 @@ function openPaywall(reason){if(S.pro)return toast('Ya eres Premium 👑');let s
  <p class="fine">Lo básico de Diaria es gratis para siempre: entradas ilimitadas, sin anuncios.<br>Las suscripciones se renuevan solas y puedes cancelarlas en cualquier momento desde Google Play.<br><a href="#" data-k="rest" style="color:var(--accent)">Restaurar compras</a></p>`);
  const upd=()=>{$$('.plan',el).forEach(b=>b.classList.toggle('on',b.dataset.p===sel));el.querySelector('[data-k=buy]').textContent=sel==='pro_anual'?'Probar 7 días gratis':sel==='pro_vida'?'Comprar para siempre':'Suscribirme'};
  $$('.plan',el).forEach(b=>b.onclick=()=>{sel=b.dataset.p;vib();upd()});upd();
- el.querySelector('[data-k=buy]').onclick=()=>Billing.buy(sel);el.querySelector('[data-k=rest]').onclick=ev=>{ev.preventDefault();Billing.restore()};
+ el.querySelector('[data-k=buy]').onclick=()=>{if(preview)return toast('Vista previa: en la versión publicada aquí se abre la compra de Google Play',3000);Billing.buy(sel)};el.querySelector('[data-k=rest]').onclick=ev=>{ev.preventDefault();Billing.restore()};
  push(el,null,{paywall:true})}
+
+
+/* =================== PLANIFICADOR =================== */
+const REPS={none:'No se repite',daily:'Cada día',weekdays:'Laborables (L–V)',weekly:'Cada semana',monthly:'Cada mes'};
+const REPS_S={daily:'diaria',weekdays:'L–V',weekly:'semanal',monthly:'mensual'};
+const PRIO=['Normal','Media','Alta'];
+function sortTasks(l){return l.slice().sort((a,b)=>(a.done-b.done)||((a.time||'99')<(b.time||'99')?-1:(a.time||'99')>(b.time||'99')?1:0)||((b.prio||0)-(a.prio||0))||(a.created-b.created))}
+function nextDate(d,r){let x=fromYmd(d||today());
+ if(r==='daily')x.setDate(x.getDate()+1);
+ else if(r==='weekdays'){do{x.setDate(x.getDate()+1)}while(x.getDay()===0||x.getDay()===6)}
+ else if(r==='weekly')x.setDate(x.getDate()+7);
+ else if(r==='monthly'){const day=x.getDate();x=new Date(x.getFullYear(),x.getMonth()+1,1);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()))}
+ return ymd(x)}
+function taskRow(t){const late=!t.done&&t.date&&t.date<today();
+ return `<div class="task${t.done?' done':''}"><button class="chk${t.done?' on':''} p${t.prio||0}" data-act="tchk" data-id="${t.id}" aria-label="Completar">${t.done?ICON.check:''}</button>
+  <div class="tt" data-act="tedit" data-id="${t.id}"><b>${esc(t.title)}</b>${(t.time||late||(t.repeat&&t.repeat!=='none')||t.remind||t.notes)?`<div class="tmeta">${late?`<span class="late">${t.date===addDays(today(),-1)?'Ayer':fmtShort(t.date)}</span>`:''}${t.time?`<span>🕘 ${t.time}</span>`:''}${t.repeat&&t.repeat!=='none'?`<span>🔁 ${REPS_S[t.repeat]}</span>`:''}${t.remind?'<span>🔔</span>':''}${t.notes?'<span>📝 nota</span>':''}</div>`:''}</div></div>`}
+function homePlan(){const t0=today();const td=T.filter(t=>t.date===t0);const late=T.filter(t=>!t.done&&t.date&&t.date<t0);
+ if(!td.length&&!late.length)return `<section class="card" data-act="tab" data-v="plan" style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">🗓️</span><div style="flex:1"><b>Planifica tu día</b><div class="sub" style="margin:2px 0 0">Añade tareas y citas en el planificador.</div></div>${ICON.fwd}</section>`;
+ const done=td.filter(t=>t.done).length;const show=sortTasks(late.concat(td.filter(t=>!t.done))).slice(0,4);
+ return `<section class="card" style="padding:14px 0 6px"><div style="display:flex;justify-content:space-between;align-items:center;padding:0 16px"><h3 style="margin:0">🗓️ Tu plan de hoy</h3><button class="link" data-act="tab" data-v="plan">Ver todo →</button></div>
+  <div style="padding:0 16px"><div class="prog"><i style="width:${td.length?Math.round(done/td.length*100):0}%"></i></div><div class="sub" style="margin:6px 0 2px">${done} de ${td.length} hechas${late.length?` · <span style="color:#d0453a">${late.length} atrasada${late.length>1?'s':''}</span>`:''}</div></div>
+  ${show.length?`<div>${show.map(taskRow).join('')}</div>`:'<p class="sub" style="padding:8px 16px">¡Todo hecho por hoy! 🎉</p>'}</section>`}
+function weekStrip(){const d=fromYmd(ui.planDay);const mon=addDays(ui.planDay,-((d.getDay()+6)%7));const t0=today();let h=`<button class="arr" data-act="pweek" data-v="-1">${ICON.back}</button>`;
+ for(let i=0;i<7;i++){const k=addDays(mon,i);const n=T.filter(t=>t.date===k&&!t.done).length;const dd=fromYmd(k);
+  h+=`<button class="wday${k===ui.planDay?' on':''}${k===t0?' today':''}" data-act="pday" data-v="${k}"><small>${DOWS[dd.getDay()].slice(0,2)}</small><b>${dd.getDate()}</b><i class="${n?'':'no'}"></i></button>`}
+ return `<div class="week">${h}<button class="arr" data-act="pweek" data-v="1">${ICON.fwd}</button></div>`}
+const qaddBox=ph=>`<div class="qadd"><input id="qa" placeholder="${ph}" enterkeyhint="done" autocomplete="off"><button data-act="qadd" aria-label="Añadir">${ICON.plus}</button></div><div class="qhint">Escribe «mañana», «viernes», «18:30» o «!» para prioridad y se entiende solo.</div>`;
+function vPlan(){const seg=`<div class="seg" style="display:flex;width:100%">${[['dia','Día'],['prox','Próximos'],['algun','Algún día'],['hechas','Hechas']].map(([k,n])=>`<button style="flex:1;padding:7px 4px" class="${ui.planMode===k?'on':''}" data-act="pmode" data-v="${k}">${n}</button>`).join('')}</div>`;
+ const t0=today();let body='';
+ if(ui.planMode==='dia'){const d=ui.planDay;const list=sortTasks(T.filter(t=>t.date===d));const done=list.filter(t=>t.done).length;const late=d===t0?sortTasks(T.filter(t=>!t.done&&t.date&&t.date<t0)):[];
+  body=weekStrip()+`<div style="display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 10px"><h2 class="serif" style="font-size:20px">${d===t0?'Hoy':d===addDays(t0,1)?'Mañana':d===addDays(t0,-1)?'Ayer':capz(DOW[fromYmd(d).getDay()])} <span class="sub" style="display:inline;font-family:var(--ff)">${fmtShort(d)}</span></h2>${d!==t0?'<button class="link" data-act="ptoday">Ir a hoy</button>':''}</div>`
+   +qaddBox(d===t0?'Añadir tarea para hoy…':'Añadir tarea para este día…')
+   +(list.length?`<section class="card" style="padding:12px 16px"><div class="sub" style="margin:0">${done} de ${list.length} hechas</div><div class="prog"><i style="width:${Math.round(done/list.length*100)}%"></i></div></section>`:'')
+   +(late.length?`<div class="sech"><span>Atrasadas (${late.length})</span><button data-act="tlate">Pasar a hoy</button></div><div class="tgroup">${late.map(taskRow).join('')}</div>`:'')
+   +(list.length?`${late.length?'<div class="sech">Para hoy</div>':''}<div class="tgroup">${list.map(taskRow).join('')}</div>`:(late.length?'':`<div class="empty"><div class="big">☀️</div><b>Día libre</b><p>Añade tareas, citas o recordatorios arriba o con el botón +.</p></div>`));
+ }else if(ui.planMode==='prox'){let h='';for(let i=0;i<30;i++){const k=addDays(t0,i);const l=sortTasks(T.filter(t=>t.date===k&&!t.done));if(!l.length)continue;
+   h+=`<div class="sech"><span>${i===0?'Hoy':i===1?'Mañana':capz(DOW[fromYmd(k).getDay()])} · ${fmtShort(k)}</span></div><div class="tgroup">${l.map(taskRow).join('')}</div>`}
+  body=qaddBox('Añadir tarea (ej.: dentista jueves 17:00)')+(h||`<div class="empty"><div class="big">🗓️</div><b>Nada en los próximos 30 días</b><p>Las tareas con fecha aparecerán aquí ordenadas por día.</p></div>`);
+ }else if(ui.planMode==='algun'){const l=sortTasks(T.filter(t=>!t.date));
+  body=qaddBox('Idea o tarea sin fecha…')+(l.length?`<div class="tgroup">${l.map(taskRow).join('')}</div>`:`<div class="empty"><div class="big">💡</div><b>Algún día</b><p>Ideas, proyectos y cosas sin fecha. Ponles fecha cuando quieras.</p></div>`);
+ }else{const l=T.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,100);
+  body=(l.length?`<div class="sech"><span>${l.length} hechas</span><button data-act="tclear">Borrar completadas</button></div><div class="tgroup">${l.map(taskRow).join('')}</div>`:`<div class="empty"><div class="big">✅</div><b>Aún no has completado tareas</b></div>`)}
+ return `<header class="top"><div><div class="sub">${capz(fmtLong(t0))}</div><h1>Planificador</h1></div><button class="ic" data-act="tab" data-v="ajustes" aria-label="Ajustes">${ICON.set}</button></header>${seg}${body}`}
+function parseQuick(txt,base){let s=' '+txt+' ',date=base,time=null,prio=0;const t0=today();const low=()=>s.toLowerCase();
+ const cut=re=>{const m=low().match(re);if(m){s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)}return m};
+ let m;
+ if(cut(/\s!!+(?=\s)/))prio=2;else if(cut(/\s!(?=\s)/))prio=1;
+ if((m=cut(/\s(?:a las |a la |sobre las )?(\d{1,2})[:.h](\d{2})(?=\s)/))){const h=+m[1],mi=+m[2];if(h<24&&mi<60)time=pad2(h)+':'+pad2(mi)}
+ else if((m=cut(/\sa las? (\d{1,2})(?:\s*(h|de la mañana|de la tarde|de la noche))?(?=\s)/))){let h=+m[1];if(m[2]&&/tarde|noche/.test(m[2])&&h<12)h+=12;if(h<24)time=pad2(h)+':00'}
+ if(cut(/\spasado mañana(?=\s)/))date=addDays(t0,2);
+ else if(cut(/\smañana(?=\s)/))date=addDays(t0,1);
+ else if(cut(/\shoy(?=\s)/))date=t0;
+ else if((m=cut(/\s(?:el |este |próximo |proximo )?(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)(?=\s)/))){const names=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];let w=m[1].replace('miercoles','miércoles').replace('sabado','sábado');const target=names.indexOf(w);let k=addDays(t0,1);while(fromYmd(k).getDay()!==target)k=addDays(k,1);date=k}
+ else if((m=cut(/\s(?:el )?(?:día |dia )?(\d{1,2})\/(\d{1,2})(?=\s)/))){const y=new Date().getFullYear();let k=y+'-'+pad2(+m[2])+'-'+pad2(+m[1]);if(k<t0)k=(y+1)+'-'+pad2(+m[2])+'-'+pad2(+m[1]);date=k}
+ return{title:s.replace(/\s+/g,' ').trim(),date,time,prio}}
+function quickAdd(){const i=$('#qa');if(!i)return;const v=i.value.trim();if(!v)return;const base=ui.planMode==='algun'?null:ui.planMode==='dia'?ui.planDay:today();
+ const q=parseQuick(v,base);if(!q.title)return;const t={id:uid(),title:q.title,date:q.date,time:q.time,prio:q.prio,repeat:'none',remind:false,notes:'',done:false,created:Date.now()};
+ T.push(t);saveT();vib(10);const keep=ui.planMode;refreshAll();const ni=$('#qa');if(ni)ni.focus();
+ if(ui.tab==='plan'&&((keep==='dia'&&q.date!==ui.planDay)||(keep==='algun'&&q.date)))toast(`Añadida para ${q.date?(q.date===today()?'hoy':q.date===addDays(today(),1)?'mañana':fmtShort(q.date)):'algún día'}${q.time?' a las '+q.time:''}`,2400);else toast('Tarea añadida ✓')}
+function toggleTask(id){const t=T.find(x=>x.id===id);if(!t)return;t.done=!t.done;
+ if(t.done){t.doneAt=Date.now();vib(18);
+  if(t.repeat&&t.repeat!=='none'&&!t.spawned){const n={...t,id:uid(),date:nextDate(t.date,t.repeat),done:false,doneAt:null,spawned:null,created:Date.now()};t.spawned=n.id;T.push(n);taskNotif(n);toast('✓ Hecha · siguiente: '+fmtShort(n.date))}
+  else{const left=T.filter(x=>x.date===t.date&&!x.done).length;toast(left?'✓ Hecha':'🎉 ¡Todo hecho por hoy!')}}
+ else{t.doneAt=null;if(t.spawned){const n=T.find(x=>x.id===t.spawned);if(n&&!n.done){T=T.filter(x=>x!==n);cancelNotif(n)}t.spawned=null}}
+ taskNotif(t);saveT();refreshAll()}
+const notifId=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))|0;return 1000+Math.abs(h)%2000000000};
+async function cancelNotif(t){const LN=cap('LocalNotifications');if(LN)try{await LN.cancel({notifications:[{id:notifId(t.id)}]})}catch(e){}}
+async function taskNotif(t){const LN=cap('LocalNotifications');if(!LN)return;await cancelNotif(t);if(!t.remind||t.done||!t.date)return;
+ const [h,mi]=(t.time||'09:00').split(':').map(Number);const at=fromYmd(t.date);at.setHours(h,mi,0,0);if(at<=new Date())return;
+ try{const p=await LN.requestPermissions();if(p.display!=='granted')return;await LN.schedule({notifications:[{id:notifId(t.id),title:'🗓️ '+t.title,body:t.time?'Hoy a las '+t.time:'Tarea de hoy',schedule:{at,allowWhileIdle:true},smallIcon:'ic_stat_diaria'}]})}catch(e){}}
+function openTask(id,opts={}){const src=id?T.find(x=>x.id===id):null;const isNew=!src;
+ const t=src?{...src}:{id:uid(),title:'',date:opts.date===undefined?today():opts.date,time:null,prio:0,repeat:'none',remind:false,notes:'',done:false,created:Date.now()};
+ const o=sheet(`<h2>${isNew?'Nueva tarea':'Editar tarea'}</h2>
+  <input class="inp" data-k="ti" placeholder="¿Qué tienes que hacer?" maxlength="140" value="${esc(t.title)}">
+  <div class="lbl">Fecha</div><div class="optrow" data-k="dq"></div>
+  <div class="row2"><input type="date" class="inp" data-k="dt" value="${t.date||''}"><input type="time" class="inp" data-k="tm" value="${t.time||''}"></div>
+  <div class="lbl">Prioridad</div><div class="seg" data-k="pr" style="display:flex">${PRIO.map((n,i)=>`<button style="flex:1" data-p="${i}">${['⚪','🟡','🔴'][i]} ${n}</button>`).join('')}</div>
+  <div class="lbl">Repetir ${S.pro?'':'<span class="badge">PREMIUM</span>'}</div><select class="inp" data-k="rp">${Object.entries(REPS).map(([k,n])=>`<option value="${k}" ${t.repeat===k?'selected':''}>${n}</option>`).join('')}</select>
+  <button class="rowi" data-k="rm" style="padding:14px 2px;border:0"><span class="emo">🔔</span><div class="l">Avisarme<small>Notificación a la hora de la tarea (o a las 9:00)</small></div><span class="sw${t.remind?' on':''}"></span></button>
+  <div class="lbl">Nota</div><textarea class="inp" data-k="nt" rows="3" placeholder="Detalles, dirección, lista…" style="resize:vertical">${esc(t.notes||'')}</textarea>
+  <div class="gap"></div><button class="btn" data-k="ok">${isNew?'Añadir tarea':'Guardar'}</button>
+  ${isNew?'':`<div class="gap"></div><div class="row2"><button class="btn ghost" data-k="tj">${ICON.edit} Al diario</button><button class="btn ghost" data-k="del" style="color:#c0392b">${ICON.trash} Borrar</button></div>`}`,(el,o)=>{
+  const q=k=>el.querySelector(`[data-k=${k}]`);
+  const drawDQ=()=>{const t0=today();q('dq').innerHTML=[['Hoy',t0],['Mañana',addDays(t0,1)],['Próx. semana',addDays(t0,7)],['Sin fecha','']].map(([n,v])=>`<button class="chip sm${(t.date||'')===v?' on':''}" data-d="${v}">${n}</button>`).join('');
+   $$('[data-d]',q('dq')).forEach(b=>b.onclick=()=>{t.date=b.dataset.d||null;q('dt').value=t.date||'';drawDQ()})};
+  const drawP=()=>$$('[data-p]',q('pr')).forEach(b=>b.classList.toggle('on',+b.dataset.p===t.prio));
+  drawDQ();drawP();if(isNew)setTimeout(()=>q('ti').focus(),250);
+  q('dt').onchange=()=>{t.date=q('dt').value||null;drawDQ()};
+  $$('[data-p]',q('pr')).forEach(b=>b.onclick=()=>{t.prio=+b.dataset.p;drawP()});
+  q('rp').onchange=()=>{if(!S.pro&&q('rp').value!=='none'){q('rp').value='none';closeSheet(o);return setTimeout(()=>openPaywall('plan'),220)}t.repeat=q('rp').value};
+  q('rm').onclick=()=>{if(!S.pro){closeSheet(o);return setTimeout(()=>openPaywall('plan'),220)}t.remind=!t.remind;q('rm').querySelector('.sw').classList.toggle('on',t.remind);if(t.remind&&!isNative())toast('Los avisos funcionan en la app instalada')};
+  q('ti').onkeydown=e=>{if(e.key==='Enter')q('ok').click()};
+  q('ok').onclick=()=>{t.title=q('ti').value.trim();if(!t.title){q('ti').focus();return}t.time=q('tm').value||null;t.notes=q('nt').value.trim();
+   if(t.repeat!=='none'&&!t.date)t.date=today();
+   const i=T.findIndex(x=>x.id===t.id);if(i>=0)T[i]=t;else T.push(t);saveT();taskNotif(t);closeSheet(o);refreshAll();toast(isNew?'Tarea añadida ✓':'Guardada ✓')};
+  const d=q('del');if(d)d.onclick=async()=>{closeSheet(o);if(await ask('¿Borrar la tarea?',esc(t.title),'Borrar',true)){cancelNotif(t);T=T.filter(x=>x.id!==t.id);saveT();refreshAll()}};
+  const tj=q('tj');if(tj)tj.onclick=()=>{closeSheet(o);setTimeout(()=>openEditor(null,{date:t.date&&t.date<=today()?t.date:today(),title:t.title,body:t.notes||''}),220)}})}
 
 /* valoración (tras 5 entradas, una vez) */
 function maybeRate(){if(S.rated||E.length<5)return;S.rated=true;saveS();setTimeout(()=>{try{const R=cap('InAppReview');if(R)R.requestReview()}catch(e){}},1500)}
@@ -926,12 +1085,12 @@ function onboarding(){const el=document.createElement('div');el.className='onb';
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(S.lock&&hiddenAt&&Date.now()-hiddenAt>30000)showLock()});
 function setupNative(){const A=cap('App');if(!A)return;
- try{A.addListener('backButton',()=>{if(locked||$('.lock')||$('.onb'))return;if($('.viewer')&&stack.length){pop();return}if(stack.length){pop();return}if(ui.searching){ui.searching=false;ui.q='';renderTab();return}if(ui.tab!=='hoy'){ui.tab='hoy';renderTab();return}A.minimizeApp?A.minimizeApp():A.exitApp()})}catch(e){}
+ try{A.addListener('backButton',()=>{if(locked||$('.lock')||$('.onb'))return;if($('.viewer')&&stack.length){pop();return}if(stack.length){pop();return}if(ui.searching){ui.searching=false;ui.q='';renderTab();return}if(ui.tab==='ajustes'){ui.tab='hoy';renderTab();return}if(ui.tab!=='hoy'){ui.tab='hoy';renderTab();return}A.minimizeApp?A.minimizeApp():A.exitApp()})}catch(e){}
  try{const SC=cap('SplashScreen');SC&&SC.hide()}catch(e){}}
 
 /* ---------- arranque ---------- */
-async function boot(){await DB.open();try{const s=await DB.get('meta','settings');if(s)S={...DEF,...s};M=(await DB.get('meta','moods'))||{};E=((await DB.all('entries'))||[]).map(e=>({tags:[],photos:[],...e}))}catch(e){console.error(e)}
- S.opens=(S.opens||0)+1;saveS();applyTheme();setupNative();
+async function boot(){await DB.open();try{const s=await DB.get('meta','settings');if(s)S={...DEF,...s};M=(await DB.get('meta','moods'))||{};T=(await DB.get('meta','tasks'))||[];E=((await DB.all('entries'))||[]).map(e=>({tags:[],photos:[],...e}))}catch(e){console.error(e)}
+ S.opens=(S.opens||0)+1;if(TEST_UNLOCK){S.pro=true;S.proDemo=true}saveS();applyTheme();setupNative();
  if(!S.onb){onboarding();return}render();if(S.lock&&S.pin)showLock();if(S.rem)schedReminder()}
 boot();
 </script>
