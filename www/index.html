@@ -228,6 +228,15 @@ input[type=time]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .onb h1{font-family:var(--fs);font-size:32px;line-height:1.15;text-align:center;margin-bottom:12px}
 .onb p{color:var(--muted);text-align:center;font-size:16px;line-height:1.5;margin:0 0 20px}
 .onb .ticks{margin:0 auto;display:flex;flex-direction:column;gap:10px;font-size:15px}
+/* hábitos */
+.habits{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.habit{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);transition:.15s}
+.habit span{font-size:24px;filter:grayscale(.8);opacity:.6;transition:.15s}
+.habit small{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px}
+.habit.on{background:var(--soft);border-color:var(--accent)}.habit.on span{filter:none;opacity:1;transform:scale(1.1)}.habit.on small{color:var(--ink);font-weight:600}
+.hstat{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.hstat:last-child{border-bottom:0}
+.hstat .he{font-size:24px;width:30px;text-align:center}
+.hdots{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:6px}.hdots i{height:8px;border-radius:3px;background:var(--line)}.hdots i.y{background:var(--accent)}
 /* planificador */
 .tgroup{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
 .task{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
@@ -286,9 +295,13 @@ input[type=time]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 <script>
 'use strict';
 /* ================= Diaria — diario privado · v1.0 ================= */
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
 /* ⚠️ Versión de pruebas: todo Premium desbloqueado. Poner en false antes de publicar en Google Play. */
 const TEST_UNLOCK=true;
+/* ---------- idioma ---------- */
+let LANG='es';const EN={};const EN_RX=[];
+const L=s=>LANG==='en'&&EN[s]||s;
+function setLang(){const n=(navigator.language||'es').toLowerCase();LANG=S.lang||(/^(es|ca|gl|eu)/.test(n)?'es':'en');document.documentElement.lang=LANG}
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -417,17 +430,56 @@ const DB={db:null,mem:{meta:new Map,entries:new Map,photos:new Map},
 };
 
 /* ---------- estado ---------- */
-const DEF={name:'',theme:'papel',font:'sans',size:17,pin:null,salt:null,lock:false,rem:false,remTime:'21:30',
+const DEF={bio:false,lang:'',name:'',theme:'papel',font:'sans',size:17,pin:null,salt:null,lock:false,rem:false,remTime:'21:30',
  journals:[{id:'j1',n:'Personal',c:'#c0703b'}],pro:false,proDemo:false,onb:false,lastBackup:0,created:Date.now(),opens:0,rated:false};
-let S={...DEF},E=[],M={},T=[];
+let S={...DEF},E=[],M={},T=[],HB={list:[],log:{}},VAULT=null;
 const ui={planMode:'dia',planDay:ymd(new Date()),tab:'hoy',q:'',tag:null,journal:'all',searching:false,calY:new Date().getFullYear(),calM:new Date().getMonth(),calMode:'mes',pixY:new Date().getFullYear()};
 const saveS=()=>DB.put('meta','settings',S).catch(()=>{});
-const saveM=()=>DB.put('meta','moods',M).catch(()=>{});
-const saveT=()=>DB.put('meta','tasks',T).catch(()=>{});
+const saveM=async()=>{try{await DB.put('meta','moods',await seal(M))}catch(e){}widgetSync()};
+const saveT=async()=>{try{await DB.put('meta','tasks',await seal(T))}catch(e){}widgetSync()};
+const saveH=async()=>{try{await DB.put('meta','habits',await seal(HB))}catch(e){}widgetSync()};
+
+
+/* ---------- cifrado (AES-256-GCM) ----------
+   Con el PIN activado, todo se guarda cifrado con una clave de datos aleatoria (KEY).
+   KEY se guarda envuelta con una clave derivada del PIN (PBKDF2, 310.000 iteraciones) y,
+   si se activa la huella, también en el almacén seguro de Android (Keystore). */
+let KEY=null;
+const TE=new TextEncoder(),TD=new TextDecoder();
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const importRaw=raw=>crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},true,['encrypt','decrypt']);
+async function kekFrom(pin,salt){const base=await crypto.subtle.importKey('raw',TE.encode(pin),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const newDataKey=()=>crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+async function wrapKey(key,pin){const salt=rnd(16),iv=rnd(12);const raw=new Uint8Array(await crypto.subtle.exportKey('raw',key));
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await kekFrom(pin,salt),raw));return{v:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)}}
+async function unwrapKey(vault,pin){try{const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(vault.iv)},await kekFrom(pin,unb64(vault.salt)),unb64(vault.ct));return importRaw(new Uint8Array(raw))}catch(e){return null}}
+async function seal(o){if(!KEY)return o;const iv=rnd(12);return{__enc:1,iv,ct:await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,TE.encode(JSON.stringify(o)))}}
+async function unseal(r){if(!r||!r.__enc)return r;if(!KEY)throw new Error('locked');return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},KEY,r.ct)))}
+async function sealBlob(b){if(!KEY)return b;const iv=rnd(12);return{__enc:1,iv,type:b.type,ct:await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,await b.arrayBuffer())}}
+async function unsealBlob(r){if(!r||!r.__enc)return r;return new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},KEY,r.ct)],{type:r.type||'image/jpeg'})}
+const putEntry=async e=>DB.put('entries',e.id,await seal(e));
+const putPhoto=async(id,b)=>DB.put('photos',id,await sealBlob(b));
+const getPhoto=async id=>unsealBlob(await DB.get('photos',id));
+async function rewriteAll(oldKey,newKey){
+ for(const id of await DB.keys('photos')){KEY=oldKey;let b;try{b=await getPhoto(id)}catch(e){continue}if(!b)continue;KEY=newKey;await putPhoto(id,b)}
+ KEY=newKey;for(const e of E)await putEntry(e);await saveM();await saveT();await saveH()}
+async function loadData(){try{M=(await unseal(await DB.get('meta','moods')))||{};T=(await unseal(await DB.get('meta','tasks')))||[];
+  HB=(await unseal(await DB.get('meta','habits')))||{list:[],log:{}};E=[];
+  for(const r of (await DB.all('entries'))||[]){try{const e=await unseal(r);if(e)E.push({tags:[],photos:[],...e})}catch(e){}}}catch(e){console.error(e)}}
+/* huella / cara */
+const BIO=()=>cap('NativeBiometric');const BIO_SRV='com.fibla.diaria';
+async function bioAvailable(){const B=BIO();if(!B)return false;try{return (await B.isAvailable({useFallback:false})).isAvailable}catch(e){return false}}
+async function bioStore(){const B=BIO();if(!B||!KEY)return false;try{await B.setCredentials({username:'diaria',password:b64(new Uint8Array(await crypto.subtle.exportKey('raw',KEY))),server:BIO_SRV});return true}catch(e){return false}}
+async function bioUnlock(){const B=BIO();if(!B)return null;try{await B.verifyIdentity({reason:L('Desbloquear Diaria'),title:'Diaria',subtitle:L('Usa tu huella o tu cara'),negativeButtonText:L('Usar PIN')});
+ const c=await B.getCredentials({server:BIO_SRV});return c&&c.password?importRaw(unb64(c.password)):null}catch(e){return null}}
+async function bioClear(){const B=BIO();if(B)try{await B.deleteCredentials({server:BIO_SRV})}catch(e){}}
 
 /* ---------- fotos ---------- */
 const PURL={};
-async function photoURL(id){if(PURL[id])return PURL[id];const b=await DB.get('photos',id);if(!b)return'';PURL[id]=URL.createObjectURL(b);return PURL[id]}
+async function photoURL(id){if(PURL[id])return PURL[id];let b;try{b=await getPhoto(id)}catch(e){}if(!b)return'';PURL[id]=URL.createObjectURL(b);return PURL[id]}
 function hydrate(root){$$('img[data-photo]',root).forEach(async im=>{im.src=await photoURL(im.dataset.photo)})}
 function compress(file,max=1600,q=.82){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();
  im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
@@ -520,6 +572,7 @@ function vHoy(){const t=today(),hr=new Date().getHours();const greet=hr<6?'Buena
  <section class="card streak"><span class="fire">${st.cur?'🔥':'🌱'}</span><div style="flex:1"><b>${st.cur} ${st.cur===1?'día':'días'}</b> <span class="sub" style="display:inline">seguidos</span><div class="sub" style="margin:2px 0 0">${st.cur?'Récord: '+st.best+(st.best===1?' día':' días')+' · ¡no rompas la racha!':'Escribe o marca tu ánimo para empezar una racha'}</div></div>${todays?'<span class="badge">HOY ✓</span>':''}</section>
  <section class="card"><h3>¿Cómo te sientes hoy?</h3><div class="moods">${[1,2,3,4,5].map(i=>`<button class="mood${mt===i?' on':''}" data-act="mood" data-v="${i}"><span>${MOODS[i].e}</span><small>${MOODS[i].n}</small></button>`).join('')}</div></section>
  <section class="card prompt" data-act="prompt"><div class="sub">✨ Pregunta del día</div><p>${esc(dailyPrompt())}</p><span class="link">Escribir sobre esto →</span></section>
+ ${homeHabits()}
  ${homePlan()}
  ${onThisDay()}
  ${nag?`<section class="card" data-act="backup" style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">💾</span><div style="flex:1"><b>Haz una copia de tu diario</b><div class="sub" style="margin:2px 0 0">Todo está solo en este móvil. Guarda una copia por si lo pierdes.</div></div>${ICON.fwd}</section>`:''}`:''}
@@ -581,6 +634,7 @@ function vStats(){const st=streaks();const tw=E.reduce((a,e)=>a+words(e.body)+wo
  ${(()=>{const w=addDays(today(),-6);const done=T.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))>=w).length;const pend=T.filter(t=>!t.done&&t.date&&t.date<=today()).length;
    const days=[];for(let i=6;i>=0;i--){const k=addDays(today(),-i);days.push({l:DOWS[fromYmd(k).getDay()],v:T.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===k).length})}const mx=Math.max(...days.map(d=>d.v),1);
    return `<section class="card"><h3>Planificador · últimos 7 días</h3><div class="kpis" style="margin-bottom:6px"><div class="kpi" style="background:var(--bg)"><b>${done}</b><span>tareas hechas</span></div><div class="kpi" style="background:var(--bg)"><b>${pend}</b><span>pendientes para hoy</span></div></div>${bars(days,mx)}</section>`})()}
+ ${habStats()}
  <section class="card"><h3>Ánimo · últimos 30 días</h3>${lineChart()}</section>
  <section class="card"><h3>Cómo te has sentido</h3>${ms.length?bars(dist,dmax):'<p class="sub">Aún no has marcado tu ánimo.</p>'}</section>
  ${proCard('Ánimo por día de la semana',wc.some(Boolean)?bars(wdi,5)+(best?`<p class="sub" style="margin:10px 0 0">Tu mejor día suele ser el <b>${best.l.toLowerCase()}</b>.</p>`:''):'<p class="sub">Necesitas registrar más días.</p>',fakeBars)}
@@ -602,10 +656,12 @@ function vAjustes(){const th=THEMES[S.theme]||THEMES.papel;
   <button class="rowi" data-act="fonts"><span class="emo">✒️</span><div class="l">Letra del diario</div><span class="v">${(FONTS[S.font]||FONTS.sans).n}</span></button>
   <div class="rowi"><span class="emo">🔠</span><div class="l">Tamaño del texto<input type="range" min="14" max="24" value="${S.size}" data-in="size"></div><span class="v">${S.size}</span></div></div>
  <div class="gtitle">Privacidad</div><div class="group">
-  <button class="rowi" data-act="lock"><span class="emo">🔒</span><div class="l">Bloqueo con PIN<small>Se pide al abrir la app</small></div>${sw(S.lock)}</button>
+  <button class="rowi" data-act="lock"><span class="emo">🔒</span><div class="l">Bloqueo con PIN<small>Se pide al abrir y cifra tu diario (AES-256)</small></div>${sw(S.lock)}</button>
+  ${S.lock?`<button class="rowi" data-act="bio"><span class="emo">👆</span><div class="l">Desbloquear con huella o cara</div>${sw(S.bio)}</button>`:''}
   ${S.lock?`<button class="rowi" data-act="chpin"><span class="emo">🔑</span><div class="l">Cambiar PIN</div>${ICON.fwd}</button><button class="rowi" data-act="locknow"><span class="emo">🙈</span><div class="l">Bloquear ahora</div>${ICON.fwd}</button>`:''}
   <button class="rowi" data-act="privacy"><span class="emo">🛡️</span><div class="l">Dónde se guarda mi diario<small>Solo en este móvil. Nadie más puede leerlo.</small></div>${ICON.fwd}</button></div>
  <div class="gtitle">Hábito</div><div class="group">
+  <button class="rowi" data-act="habits"><span class="emo">✅</span><div class="l">Hábitos<small>${HB.list.length?HB.list.map(h=>h.e).join(' '):'Agua, ejercicio, leer…'}</small></div>${ICON.fwd}</button>
   <button class="rowi" data-act="tab" data-v="stats"><span class="emo">📊</span><div class="l">Progreso y estadísticas</div>${ICON.fwd}</button>
   <button class="rowi" data-act="rem"><span class="emo">⏰</span><div class="l">Recordatorio diario<small>${isNative()?'Una notificación para escribir':'Funciona en la app instalada'}</small></div>${sw(S.rem)}</button>
   ${S.rem?`<div class="rowi"><span class="emo">🕘</span><div class="l">Hora</div><input type="time" value="${S.remTime}" data-in="remTime"></div>`:''}</div>
@@ -652,7 +708,10 @@ const ACT={
  pay:el=>openPaywall(el.dataset.v),
  setname:async()=>{const v=await askText('¿Cómo te llamas?',S.name,'Tu nombre');if(v!==null){S.name=v;saveS();renderTab(true)}},
  themes:()=>openThemes(), fonts:()=>openFonts(),
- lock:async()=>{if(S.lock){if(await verifyPin('Introduce tu PIN para quitar el bloqueo')){S.lock=false;saveS();renderTab(true);toast('Bloqueo desactivado')}}else setupPin()},
+ lock:async()=>{if(S.lock){if(await verifyPin(L('Introduce tu PIN para quitar el bloqueo'))&&await ask(L('¿Quitar el bloqueo?'),L('Tu diario dejará de estar cifrado en este móvil.'),L('Quitar bloqueo'),true))disableLock()}else setupPin()},
+ bio:()=>toggleBio(),
+ habits:()=>openHabits(),
+ hab:el=>toggleHabit(el.dataset.id,el.dataset.d||today()),
  chpin:async()=>{if(await verifyPin('Introduce tu PIN actual'))setupPin()},
  locknow:()=>showLock(),
  privacy:()=>openPrivacy(),
@@ -723,7 +782,7 @@ function openEditor(id,opts={}){
  if(q('del'))q('del').onclick=async()=>{if(await ask('¿Borrar esta entrada?','No se puede deshacer.','Borrar',true)){discard=true;await deleteEntry(en.id);popTo(o);pop(true);const v=stack[stack.length-1];if(v&&v.entryId===en.id)pop(true);toast('Entrada borrada')}};
  q('cam').onclick=()=>{if(!S.pro&&en.photos.length>=FREE_PHOTOS)return openPaywall('photos');q('file').click()};
  q('file').onchange=async()=>{const fs=[...q('file').files];q('file').value='';for(const f of fs){if(!S.pro&&en.photos.length>=FREE_PHOTOS){openPaywall('photos');break}
-  try{const b=await compress(f);const pid=uid();await DB.put('photos',pid,b);added.push(pid);en.photos.push(pid);setPhotos()}catch(e){toast('No se pudo añadir la foto')}}};
+  try{const b=await compress(f);const pid=uid();await putPhoto(pid,b);added.push(pid);en.photos.push(pid);setPhotos()}catch(e){toast('No se pudo añadir la foto')}}};
  q('tagb').onclick=()=>q('tagin').focus();
  q('spark').onclick=()=>{let p;do{p=PROMPTS[Math.floor(Math.random()*PROMPTS.length)]}while(p===en.prompt&&PROMPTS.length>1);en.prompt=p;setPrompt();vib()};
  q('tpl').onclick=()=>openTemplates(t=>{if(!en.title)ti.value=en.title=t.t;bo.value=(bo.value.trim()?bo.value.trimEnd()+'\n\n':'')+t.b;setWC();autosize();bo.focus()});
@@ -737,8 +796,8 @@ function openEditor(id,opts={}){
   if(empty){if(isNew){added.forEach(p=>DB.del('photos',p));if(mood)toast('Ánimo guardado');refreshAll();return}
    if(!await ask('La entrada está vacía','¿Quieres borrarla?','Borrar',true,'Seguir escribiendo')){openEditor(en.id);return}await deleteEntry(en.id);refreshAll();return}
   removed.forEach(p=>{DB.del('photos',p);if(PURL[p]){URL.revokeObjectURL(PURL[p]);delete PURL[p]}});
-  en.updated=Date.now();delete en.prompt_unused;await DB.put('entries',en.id,en);const i=E.findIndex(x=>x.id===en.id);if(i>=0)E[i]=en;else E.push(en);
-  refreshAll();if(isNew){const st=streaks();toast(st.cur>1?`Guardado · 🔥 ${st.cur} días seguidos`:'Guardado ✓');maybeRate()}};
+  en.updated=Date.now();delete en.prompt_unused;await putEntry(en);const i=E.findIndex(x=>x.id===en.id);if(i>=0)E[i]=en;else E.push(en);
+  refreshAll();widgetSync();if(isNew){const st=streaks();toast(st.cur>1?`Guardado · 🔥 ${st.cur} días seguidos`:'Guardado ✓');maybeRate()}};
  const o=push(el,commit,{refresh:null});
  setTimeout(()=>{autosize();if(isNew&&!opts.title)bo.focus()},260);
 }
@@ -775,7 +834,7 @@ function openView(id){const el=document.createElement('div');el.className='scree
    <div class="gap"></div><button class="btn ghost" data-k="del" style="color:#c0392b">${ICON.trash} Borrar entrada</button></div>`;
   hydrate(el);el.querySelector('[data-k=back]').onclick=()=>pop();
   el.querySelector('[data-k=edit]').onclick=()=>openEditor(id);
-  el.querySelector('[data-k=fav]').onclick=async()=>{e.fav=!e.fav;vib();await DB.put('entries',e.id,e);draw();renderTab(true)};
+  el.querySelector('[data-k=fav]').onclick=async()=>{e.fav=!e.fav;vib();await putEntry(e);draw();renderTab(true)};
   el.querySelector('[data-k=share]').onclick=()=>shareText((e.title?e.title+'\n\n':'')+e.body,e.title||'Mi diario');
   el.querySelector('[data-k=del]').onclick=async()=>{if(await ask('¿Borrar esta entrada?','No se puede deshacer.','Borrar',true)){await deleteEntry(id);popTo(o);pop(true);renderTab(true);toast('Entrada borrada')}};
   $$('[data-big]',el).forEach(im=>im.onclick=()=>viewer(im.dataset.big))};
@@ -785,12 +844,13 @@ async function viewer(pid){const v=document.createElement('div');v.className='vi
 /* día del calendario */
 function openDay(k){const list=sorted(E.filter(e=>e.date===k&&byJournal(e)));const mo=M[k];const tl=sortTasks(T.filter(t=>t.date===k));const fut=k>today();
  sheet(`<h2>${capz(fmtLong(k))}</h2>${fut?'<p>Planifica este día</p>':mo?`<p>${MOODS[mo].e} Te sentiste ${MOODS[mo].n.toLowerCase()}</p>`:'<p>Sin ánimo registrado</p>'}
+  ${HB.list.length&&!fut?`<div class="sech">${L('Hábitos')}</div><div class="habits" data-k="hb" style="margin-bottom:6px">${habRow(k)}</div>`:''}
   ${tl.length?`<div class="sech">Tareas</div><div class="tgroup">${tl.map(taskRow).join('')}</div>`:''}
   ${list.length?`<div class="sech">Diario</div><div>${list.map(card).join('')}</div>`:''}
   <div class="gap"></div><div class="row2"><button class="btn ghost" data-k="task">${ICON.plan} Tarea</button>${fut?'':`<button class="btn" data-k="new">${ICON.edit} Escribir</button>`}</div>`,(el,o)=>{
   hydrate(el);const nb=el.querySelector('[data-k=new]');if(nb)nb.onclick=()=>{closeSheet(o);setTimeout(()=>openEditor(null,{date:k}),200)};
   el.querySelector('[data-k=task]').onclick=()=>{closeSheet(o);setTimeout(()=>openTask(null,{date:k}),200)};
-  o.refresh=()=>{const g=el.querySelector('.tgroup');if(g)g.innerHTML=sortTasks(T.filter(t=>t.date===k)).map(taskRow).join('')};
+  o.refresh=()=>{const g=el.querySelector('.tgroup');if(g)g.innerHTML=sortTasks(T.filter(t=>t.date===k)).map(taskRow).join('');const h=el.querySelector('[data-k=hb]');if(h)h.innerHTML=habRow(k)};
   $$('.ecard',el).forEach(c=>c.onclick=ev=>{ev.stopPropagation();closeSheet(o);setTimeout(()=>openView(c.dataset.id),200)})})}
 
 /* ---------- temas y letra ---------- */
@@ -810,30 +870,47 @@ function openJournal(id){const j=S.journals.find(x=>x.id===id);if(!j)return;cons
   $$('[data-c]',el).forEach(b=>b.onclick=()=>{j.c=b.dataset.c;saveS();renderTab(true);closeSheet(o)});
   const d=el.querySelector('[data-k=del]');if(d)d.onclick=async()=>{closeSheet(o);const other=S.journals.find(x=>x.id!==id);
    if(await ask('¿Eliminar «'+esc(j.n)+'»?',n?`Sus ${n} entradas se moverán a «${esc(other.n)}». No se borra nada.`:'El diario está vacío.','Eliminar',true)){
-    for(const e of E.filter(e=>e.journal===id)){e.journal=other.id;await DB.put('entries',e.id,e)}S.journals=S.journals.filter(x=>x.id!==id);if(ui.journal===id)ui.journal='all';saveS();renderTab(true)}}})}
+    for(const e of E.filter(e=>e.journal===id)){e.journal=other.id;await putEntry(e)}S.journals=S.journals.filter(x=>x.id!==id);if(ui.journal===id)ui.journal='all';saveS();renderTab(true)}}})}
 
 /* ---------- PIN / bloqueo ---------- */
 async function hashPin(pin,salt){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
  catch(e){let h=5381;for(const c of salt+pin)h=((h<<5)+h+c.charCodeAt(0))|0;return'h'+h}}
-function pinPad({title,sub,cancel,onPin}){return new Promise(res=>{const el=document.createElement('div');el.className='lock';let v='';
+function pinPad({title,sub,cancel,onPin,bio}){return new Promise(res=>{const el=document.createElement('div');el.className='lock';let v='';
  el.innerHTML=`${LOGO()}<h2>${title}</h2><p data-k="sub">${sub||''}</p><div class="dots">${'<i></i>'.repeat(4)}</div>
-  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button class="nb" data-k="c">${cancel?'Cancelar':(S.lock&&!cancel?'¿Olvidado?':'')}</button><button data-n="0">0</button><button class="nb" data-k="bk">${ICON.del}</button></div>`;
+  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button class="nb" data-k="c">${cancel?'Cancelar':(S.lock&&!cancel?'¿Olvidado?':'')}</button><button data-n="0">0</button><button class="nb" data-k="bk">${ICON.del}</button></div>${bio?`<button class="btn ghost" data-k="bio" style="width:auto;margin-top:22px;padding:12px 20px">👆 ${L('Usar huella o cara')}</button>`:''}<p data-k="busy" style="min-height:20px;margin-top:14px"></p>`;
  document.body.appendChild(el);const dots=$$('.dots i',el);const upd=()=>dots.forEach((d,i)=>d.classList.toggle('f',i<v.length));
  const close=r=>{el.remove();document.removeEventListener('keydown',kd);res(r)};
  const fail=m=>{const d=el.querySelector('.dots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');vib(60);el.querySelector('[data-k=sub]').textContent=m;setTimeout(()=>{v='';upd()},300)};
- const press=async n=>{if(v.length>=4)return;v+=n;vib(6);upd();if(v.length===4){const r=await onPin(v,fail);if(r!==undefined&&r!==false)setTimeout(()=>close(r),120)}};
+ const press=async n=>{if(v.length>=4)return;v+=n;vib(6);upd();if(v.length===4){el._busy('…');const r=await onPin(v,fail);el._busy('');if(r!==undefined&&r!==false)setTimeout(()=>close(r),120)}};
  $$('[data-n]',el).forEach(b=>b.onclick=()=>press(b.dataset.n));el.querySelector('[data-k=bk]').onclick=()=>{v=v.slice(0,-1);upd()};
  el.querySelector('[data-k=c]').onclick=()=>{if(cancel)close(null);else if(S.lock)forgotPin()};
+ const bb=el.querySelector('[data-k=bio]');if(bb)bb.onclick=async()=>{if(await bio())close(true)};
+ el._busy=m=>{el.querySelector('[data-k=busy]').textContent=m||''};
  const kd=e=>{if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace'){v=v.slice(0,-1);upd()}};document.addEventListener('keydown',kd);el._close=close})}
-async function setupPin(){let first=null;
- const p1=await pinPad({title:'Crea un PIN de 4 cifras',sub:'Lo pediremos al abrir Diaria',cancel:true,onPin:v=>v});if(!p1)return;
- const p2=await pinPad({title:'Repite el PIN',sub:'Para asegurarnos',cancel:true,onPin:(v,fail)=>{if(v!==p1){fail('No coincide. Inténtalo otra vez.');return false}return v}});if(!p2)return;
- S.salt=uid();S.pin=await hashPin(p2,S.salt);S.lock=true;saveS();renderTab(true);
- ask('PIN activado 🔒','Apúntalo en un lugar seguro: si lo olvidas, no hay forma de recuperarlo sin borrar el diario. Te recomendamos hacer copias de vez en cuando.','Entendido',false,'')}
-async function verifyPin(title){const r=await pinPad({title,cancel:true,onPin:async(v,fail)=>{if(await hashPin(v,S.salt)===S.pin)return true;fail('PIN incorrecto');return false}});return!!r}
+async function setupPin(){
+ const p1=await pinPad({title:L('Crea un PIN de 4 cifras'),sub:L('Lo pediremos al abrir Diaria y cifrará tu diario'),cancel:true,onPin:v=>v});if(!p1)return;
+ const p2=await pinPad({title:L('Repite el PIN'),sub:L('Para asegurarnos'),cancel:true,onPin:(v,fail)=>{if(v!==p1){fail(L('No coincide. Inténtalo otra vez.'));return false}return v}});if(!p2)return;
+ const first=!KEY;if(first){toast(L('Cifrando tu diario…'),4000);await rewriteAll(null,await newDataKey())}
+ VAULT=await wrapKey(KEY,p2);await DB.put('meta','vault',VAULT);delete S.pin;delete S.salt;S.lock=true;saveS();if(S.bio)await bioStore();renderTab(true);widgetSync();
+ if(first){await ask(L('PIN activado 🔒'),L('Tu diario ahora se guarda <b>cifrado (AES-256)</b>. Apunta el PIN en un lugar seguro: si lo olvidas, no hay forma de recuperar el diario sin borrarlo.'),L('Entendido'),false,'');
+  if(await bioAvailable()&&!S.bio&&await ask(L('¿Desbloquear con huella o cara?'),L('Más rápido que escribir el PIN cada vez.'),L('Activar'),false,L('Ahora no')))toggleBio()}
+ else toast(L('PIN cambiado ✓'))}
+async function disableLock(){toast(L('Descifrando…'),3000);await rewriteAll(KEY,null);await DB.del('meta','vault');VAULT=null;S.lock=false;S.bio=false;await bioClear();saveS();renderTab(true);widgetSync();toast(L('Bloqueo desactivado'))}
+async function toggleBio(){if(S.bio){S.bio=false;await bioClear();saveS();renderTab(true);return}
+ if(!S.lock)return toast(L('Primero activa el bloqueo con PIN'));if(!await bioAvailable())return toast(isNative()?L('Este móvil no tiene huella o cara configurada'):L('Funciona en la app instalada'),2800);
+ if(await bioStore()){S.bio=true;saveS();renderTab(true);toast(L('Huella activada ✓'))}else toast(L('No se pudo activar'))}
+async function checkPin(v){if(VAULT)return!!(await unwrapKey(VAULT,v));if(S.pin)return await hashPin(v,S.salt)===S.pin;return false}
+async function verifyPin(title){const r=await pinPad({title,cancel:true,onPin:async(v,fail)=>{if(await checkPin(v))return true;fail(L('PIN incorrecto'));return false}});return!!r}
 let locked=false;
-async function showLock(){if(locked||!S.lock||!S.pin)return;locked=true;
- await pinPad({title:'Diaria',sub:'Introduce tu PIN',onPin:async(v,fail)=>{if(await hashPin(v,S.salt)===S.pin)return true;fail('PIN incorrecto');return false}});locked=false}
+async function showLock(){if(locked||!S.lock||!(VAULT||S.pin))return;locked=true;
+ if(S.bio&&await bioUnlock()){locked=false;return}
+ await pinPad({title:'Diaria',sub:L('Introduce tu PIN'),bio:S.bio?async()=>!!(await bioUnlock()):null,onPin:async(v,fail)=>{if(await checkPin(v))return true;fail(L('PIN incorrecto'));return false}});locked=false}
+async function bootUnlock(){locked=true;
+ if(VAULT&&S.bio){const k=await bioUnlock();if(k){KEY=k;locked=false;return}}
+ await pinPad({title:'Diaria',sub:L('Introduce tu PIN'),bio:VAULT&&S.bio?async()=>{const k=await bioUnlock();if(k){KEY=k;return true}return false}:null,onPin:async(v,fail)=>{
+  if(VAULT){const k=await unwrapKey(VAULT,v);if(k){KEY=k;return true}}
+  else if(S.pin&&await hashPin(v,S.salt)===S.pin){await loadData();await rewriteAll(null,await newDataKey());VAULT=await wrapKey(KEY,v);await DB.put('meta','vault',VAULT);delete S.pin;delete S.salt;saveS();return true}
+  fail(L('PIN incorrecto'));return false}});locked=false}
 async function forgotPin(){const top=$$('.lock').pop();
  const ok=await askOver('¿Has olvidado el PIN?','Por tu privacidad, el PIN no se puede recuperar. La única opción es <b>borrar el diario de este móvil</b> y restaurar una copia si la tienes.','Borrar y empezar de nuevo');
  if(ok){await wipeData();top&&top._close&&top._close(true);location.reload()}}
@@ -845,6 +922,7 @@ function askOver(t,m,ok){return new Promise(res=>{const w=document.createElement
 function openPrivacy(){push(screen('Tu privacidad',`<div style="text-align:center;font-size:56px;margin:10px 0">🛡️</div>
  <h2 class="serif" style="text-align:center;font-size:24px;margin-bottom:16px">Tu diario es solo tuyo</h2>
  <div class="feat"><span class="e">📱</span><div><b>Todo se guarda en este móvil</b><small>Diaria no tiene servidores. Tus textos y fotos nunca salen del dispositivo, salvo que tú hagas una copia.</small></div></div>
+ <div class="feat"><span class="e">🔐</span><div><b>Cifrado con tu PIN</b><small>Con el bloqueo activado, entradas, fotos, tareas y hábitos se guardan cifrados con AES-256. Sin tu PIN o tu huella no se pueden leer.</small></div></div>
  <div class="feat"><span class="e">🙈</span><div><b>Nadie puede leerlo</b><small>Ni nosotros ni nadie: no tenemos ninguna copia. Tampoco hay cuentas ni registro.</small></div></div>
  <div class="feat"><span class="e">🚫</span><div><b>Sin anuncios ni rastreo</b><small>No usamos analíticas, ni publicidad, ni vendemos datos. No hay nada que vender.</small></div></div>
  <div class="feat"><span class="e">💾</span><div><b>Tú controlas tus copias</b><small>Guarda una copia completa cuando quieras. Con Premium, se hace sola en tu propio Google Drive.</small></div></div>
@@ -858,18 +936,19 @@ async function saveFile(name,content,mime){
  const b=content instanceof Blob?content:new Blob([content],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return true}
 async function shareText(text,title){const SH=cap('Share');try{if(SH){await SH.share({title,text});return}if(navigator.share){await navigator.share({title,text});return}}catch(e){return}
  try{await navigator.clipboard.writeText(text);toast('Copiado al portapapeles')}catch(e){toast('No se pudo compartir')}}
-async function buildBackup(){const photos={};for(const id of await DB.keys('photos')){const b=await DB.get('photos',id);if(b)photos[id]=await blobToDataURL(b)}
- const s={...S};delete s.pin;delete s.salt;delete s.lock;delete s.pro;delete s.proDemo;
- return JSON.stringify({app:'diaria',v:2,exported:new Date().toISOString(),settings:s,moods:M,entries:E,tasks:T,photos})}
+async function buildBackup(){const photos={};for(const id of await DB.keys('photos')){let b;try{b=await getPhoto(id)}catch(e){}if(b)photos[id]=await blobToDataURL(b)}
+ const s={...S};delete s.pin;delete s.salt;delete s.lock;delete s.bio;delete s.pro;delete s.proDemo;
+ return JSON.stringify({app:'diaria',v:2,exported:new Date().toISOString(),settings:s,moods:M,entries:E,tasks:T,habits:HB,photos})}
 async function exportBackup(){toast('Preparando copia…');const json=await buildBackup();const ok=await saveFile('Diaria-copia-'+today()+'.json',json,'application/json');
- if(ok){S.lastBackup=Date.now();saveS();renderTab(true);if(!isNative())toast('Copia descargada ✓')}}
+ if(ok){S.lastBackup=Date.now();saveS();renderTab(true);toast(S.lock?L('Copia guardada. Ojo: el archivo de copia no va cifrado, guárdalo en un sitio seguro.'):L('Copia guardada ✓'),3500)}}
 function importBackup(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
  try{const d=JSON.parse(await f.text());if((d.app!=='diaria'&&d.app!=='huella')||!Array.isArray(d.entries))throw 0;
   const ok=await ask('Restaurar copia',`La copia tiene <b>${d.entries.length}</b> entradas del ${d.exported?fmtShort(d.exported.slice(0,10)):'?'}. Se añadirán a tu diario; las que ya existan se actualizarán.`,'Restaurar');if(!ok)return;
-  toast('Restaurando…');for(const [id,u] of Object.entries(d.photos||{})){try{await DB.put('photos',id,await dataURLToBlob(u))}catch(e){}}
-  for(const e of d.entries){e.tags=e.tags||[];e.photos=e.photos||[];await DB.put('entries',e.id,e);const k=E.findIndex(x=>x.id===e.id);if(k>=0)E[k]=e;else E.push(e)}
+  toast('Restaurando…');for(const [id,u] of Object.entries(d.photos||{})){try{await putPhoto(id,await dataURLToBlob(u))}catch(e){}}
+  for(const e of d.entries){e.tags=e.tags||[];e.photos=e.photos||[];await putEntry(e);const k=E.findIndex(x=>x.id===e.id);if(k>=0)E[k]=e;else E.push(e)}
   Object.assign(M,d.moods||{});saveM();
   (d.tasks||[]).forEach(t=>{const k=T.findIndex(x=>x.id===t.id);if(k>=0)T[k]=t;else T.push(t)});saveT();
+  if(d.habits){(d.habits.list||[]).forEach(h=>{if(!HB.list.find(x=>x.id===h.id))HB.list.push(h)});for(const [k,v] of Object.entries(d.habits.log||{}))HB.log[k]=[...new Set([...(HB.log[k]||[]),...v])];saveH()}
   if(d.settings&&d.settings.journals){d.settings.journals.forEach(j=>{if(!S.journals.find(x=>x.id===j.id))S.journals.push(j)})}
   if(!S.name&&d.settings&&d.settings.name)S.name=d.settings.name;saveS();refreshAll();toast('Copia restaurada ✓ ('+d.entries.length+' entradas)',2600)
  }catch(e){toast('Ese archivo no es una copia válida de Diaria',2600)}};i.click()}
@@ -882,7 +961,7 @@ async function exportBook(){if(!E.length)return toast('Aún no hay entradas');
   <div class="chips" style="flex-wrap:wrap"><button class="chip on" data-y="all">Todo</button>${years.map(y=>`<button class="chip" data-y="${y}">${y}</button>`).join('')}</div>
   <button class="btn" data-k="go">📕 Crear libro</button>`,(el,o)=>{let yr='all';$$('[data-y]',el).forEach(b=>b.onclick=()=>{yr=b.dataset.y;$$('[data-y]',el).forEach(x=>x.classList.toggle('on',x===b))});
   el.querySelector('[data-k=go]').onclick=async()=>{closeSheet(o);toast('Creando libro…');const list=sorted(E.filter(e=>yr==='all'||e.date.startsWith(yr))).reverse();
-   const ph={};for(const e of list)for(const p of e.photos){const b=await DB.get('photos',p);if(b)ph[p]=await blobToDataURL(b)}
+   const ph={};for(const e of list)for(const p of e.photos){let b;try{b=await getPhoto(p)}catch(e){}if(b)ph[p]=await blobToDataURL(b)}
    const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Mi diario ${yr==='all'?'':yr}</title><style>
     body{font-family:Georgia,serif;color:#2b2620;max-width:720px;margin:0 auto;padding:40px 30px;line-height:1.6}
     .cover{text-align:center;padding:120px 0;page-break-after:always}.cover h1{font-size:44px;margin:0}.cover p{color:#8a8073}
@@ -900,7 +979,7 @@ function openDrive(){sheet(`<h2>☁️ Copia en Google Drive</h2><p>Tu diario se
  <div class="gap"></div><button class="btn" data-k="now">Copiar ahora</button><div class="gap"></div>
  <p class="fine">Mientras se activa la conexión directa con Drive, «Copiar ahora» abre el menú para compartir: elige <b>Drive</b> y se guardará allí.</p>`,(el,o)=>{
  el.querySelector('[data-k=now]').onclick=()=>{closeSheet(o);exportBackup()}})}
-async function wipeData(){await DB.clear('entries');await DB.clear('photos');await DB.clear('meta');E=[];M={};T=[];try{schedReminderCancel()}catch(e){}}
+async function wipeData(){await DB.clear('entries');await DB.clear('photos');await DB.clear('meta');E=[];M={};T=[];HB={list:[],log:{}};VAULT=null;KEY=null;await bioClear();try{schedReminderCancel()}catch(e){}}
 async function wipeAll(){if(!await ask('¿Borrar todo el diario?','Se eliminarán <b>todas</b> las entradas, fotos y ajustes de este móvil. No se puede deshacer. Si quieres conservarlo, haz antes una copia.','Continuar',true))return;
  const v=await askText('Escribe BORRAR para confirmar','','BORRAR','Borrar definitivamente');if(v!=='BORRAR'){if(v!==null)toast('No se ha borrado nada');return}
  const pro=S.pro,demo=S.proDemo;await wipeData();S={...DEF,pro,proDemo:demo};saveS();location.reload()}
@@ -935,7 +1014,7 @@ const Billing={ready:false,
 };
 document.addEventListener('deviceready',()=>Billing.init(),false);setTimeout(()=>Billing.init(),1500);
 
-const PW_REASON={plan:'Tareas que se repiten solas y avisos a la hora exacta.',stats:'Descubre qué días te sientes mejor y qué palabras definen tu vida.',journals:'Separa tu vida en varios diarios: personal, sueños, viajes, trabajo…',photos:`La versión gratis permite ${FREE_PHOTOS} fotos por entrada. Con Premium, sin límite.`,
+const PW_REASON={habits:'Hasta 10 hábitos con rachas y estadísticas.',plan:'Tareas que se repiten solas y avisos a la hora exacta.',stats:'Descubre qué días te sientes mejor y qué palabras definen tu vida.',journals:'Separa tu vida en varios diarios: personal, sueños, viajes, trabajo…',photos:`La versión gratis permite ${FREE_PHOTOS} fotos por entrada. Con Premium, sin límite.`,
  voice:'Habla y Diaria lo escribe por ti.',templates:'Plantillas para gratitud, revisión semanal, sueños, trading y más.',themes:'Temas y letras para que tu diario sea tuyo.',pdf:'Convierte tu diario en un libro con fotos.',drive:'Que nunca pierdas tus recuerdos, aunque pierdas el móvil.'};
 function openPaywall(reason,preview){if(S.pro&&!preview)return toast('Ya eres Premium 👑');let sel='pro_anual';
  const el=screen('',`<div class="pw-hero">${LOGO()}<h1>Diaria Premium</h1><p>${PW_REASON[reason]||'Todo lo que necesitas para un diario de verdad.'}</p></div>
@@ -944,6 +1023,7 @@ function openPaywall(reason,preview){if(S.pro&&!preview)return toast('Ya eres Pr
  <div class="feat"><span class="e">🎙️</span><div><b>Dictado por voz</b><small>Habla y se escribe solo</small></div></div>
  <div class="feat"><span class="e">📊</span><div><b>Estadísticas avanzadas</b><small>Tu ánimo por día, etiquetas y palabras</small></div></div>
  <div class="feat"><span class="e">🧩</span><div><b>10 plantillas</b><small>Gratitud, mañana, noche, semana, sueños…</small></div></div>
+ <div class="feat"><span class="e">✅</span><div><b>Hasta 10 hábitos</b><small>La versión gratis permite 3</small></div></div>
  <div class="feat"><span class="e">🗓️</span><div><b>Planificador avanzado</b><small>Tareas que se repiten y avisos a su hora</small></div></div>
  <div class="feat"><span class="e">📷</span><div><b>Fotos ilimitadas</b><small>Sin límite por entrada</small></div></div>
  <div class="feat"><span class="e">🎨</span><div><b>9 temas y 5 letras</b><small>Sepia, Bosque, Medianoche, Manuscrita…</small></div></div>
@@ -960,6 +1040,58 @@ function openPaywall(reason,preview){if(S.pro&&!preview)return toast('Ya eres Pr
  el.querySelector('[data-k=buy]').onclick=()=>{if(preview)return toast('Vista previa: en la versión publicada aquí se abre la compra de Google Play',3000);Billing.buy(sel)};el.querySelector('[data-k=rest]').onclick=ev=>{ev.preventDefault();Billing.restore()};
  push(el,null,{paywall:true})}
 
+
+
+/* =================== HÁBITOS =================== */
+const FREE_HABITS=3,MAX_HABITS=10;
+const HAB_PRESETS=[['💧','Beber agua'],['🏃','Ejercicio'],['📖','Leer'],['🧘','Meditar'],['😴','Dormir 8 h'],['🥗','Comer sano'],['🚶','Caminar'],['📵','Menos móvil'],['🚭','Sin tabaco'],['🍷','Sin alcohol'],['💊','Vitaminas'],['🙏','Gratitud']];
+const HAB_EMO=['💧','🏃','📖','🧘','😴','🥗','🚶','📵','🚭','🍷','💊','🙏','🎸','✍️','🧹','💰','🦷','🌱','🐶','☀️','🏋️','🚴','🏊','🎨'];
+const habDone=(id,d)=>(HB.log[d]||[]).includes(id);
+function toggleHabit(id,d){const l=HB.log[d]||[];if(l.includes(id))HB.log[d]=l.filter(x=>x!==id);else{HB.log[d]=[...l,id];vib(15)}if(!HB.log[d].length)delete HB.log[d];saveH();refreshAll()}
+function habStreak(id){let n=0,d=today();if(!habDone(id,d))d=addDays(d,-1);while(habDone(id,d)){n++;d=addDays(d,-1)}return n}
+function habRow(d){return HB.list.map(h=>`<button class="habit${habDone(h.id,d)?' on':''}" data-act="hab" data-id="${h.id}" data-d="${d}"><span>${h.e}</span><small data-nt>${esc(h.n)}</small></button>`).join('')}
+function homeHabits(){if(!HB.list.length)return '';const d=today();const n=HB.list.filter(h=>habDone(h.id,d)).length;
+ return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">${L('Hábitos de hoy')}</h3><span class="sub" style="margin:0">${n}/${HB.list.length}${n===HB.list.length?' 🎉':''}</span></div><div class="habits">${habRow(d)}</div></section>`}
+function habStats(){if(!HB.list.length)return `<section class="card" data-act="habits" style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">✅</span><div style="flex:1"><b>${L('Crea tus hábitos')}</b><div class="sub" style="margin:2px 0 0">${L('Agua, ejercicio, leer… márcalos cada día con un toque.')}</div></div>${ICON.fwd}</section>`;
+ const t0=today();return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">${L('Hábitos · últimos 30 días')}</h3><button class="link" data-act="habits">${L('Editar')}</button></div>${HB.list.map(h=>{let c=0;for(let i=0;i<30;i++)if(habDone(h.id,addDays(t0,-i)))c++;const st=habStreak(h.id);
+  let dots='';for(let i=13;i>=0;i--){const k=addDays(t0,-i);dots+=`<i class="${habDone(h.id,k)?'y':''}"></i>`}
+  return `<div class="hstat"><span class="he">${h.e}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><b data-nt style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.n)}</b><span class="sub" style="margin:0;white-space:nowrap">${st?'🔥 '+st+' · ':''}${Math.round(c/30*100)}%</span></div><div class="hdots">${dots}</div></div></div>`}).join('')}</section>`}
+function openHabits(){const el=screen(L('Hábitos'),'',`<button class="ic" data-k="add" style="color:var(--accent)">${ICON.plus}</button>`);const b=el.querySelector('.sbody');
+ const draw=()=>{b.innerHTML=`<p class="sub" style="margin:0 2px 14px">${L('Marca cada día lo que has cumplido. Pocos y constantes funcionan mejor que muchos.')} ${S.pro?'':L('Gratis: hasta 3 hábitos.')}</p>
+  ${HB.list.length?`<div class="group">${HB.list.map((h,i)=>`<div class="rowi"><span class="emo">${h.e}</span><div class="l" data-nt>${esc(h.n)}<small>${habStreak(h.id)?'🔥 '+habStreak(h.id)+' '+L('días seguidos'):L('Sin racha aún')}</small></div>
+   <button class="ic" style="border:0;background:transparent;width:34px" data-up="${i}" ${i?'':'disabled'}>↑</button><button class="ic" style="border:0;background:transparent;width:34px" data-ed="${h.id}">${ICON.edit}</button></div>`).join('')}</div>`:`<div class="empty"><div class="big">✅</div>${L('Aún no tienes hábitos')}</div>`}
+  <div class="gtitle">${L('Ideas')}</div><div class="optrow">${HAB_PRESETS.filter(([e,n])=>!HB.list.find(h=>h.n===L(n))).map(([e,n])=>`<button class="chip" data-pre="${e}|${esc(L(n))}">${e} ${L(n)}</button>`).join('')}</div>`;
+  $$('[data-pre]',b).forEach(x=>x.onclick=()=>{const [e,n]=x.dataset.pre.split('|');addHabit(e,n)});
+  $$('[data-ed]',b).forEach(x=>x.onclick=()=>editHabit(x.dataset.ed));
+  $$('[data-up]',b).forEach(x=>x.onclick=()=>{const i=+x.dataset.up;if(!i)return;[HB.list[i-1],HB.list[i]]=[HB.list[i],HB.list[i-1]];saveH();draw();refreshAll()})};
+ const canAdd=()=>{if(HB.list.length>=MAX_HABITS){toast(L('Máximo 10 hábitos'));return false}if(!S.pro&&HB.list.length>=FREE_HABITS){openPaywall('habits');return false}return true};
+ const addHabit=(e,n)=>{if(!canAdd())return;HB.list.push({id:uid(),e,n});saveH();vib();draw();refreshAll()};
+ const editHabit=id=>{const h=id?HB.list.find(x=>x.id===id):{e:'⭐',n:''};let emo=h.e;
+  sheet(`<h2>${id?L('Editar hábito'):L('Nuevo hábito')}</h2><input class="inp" data-k="n" maxlength="30" placeholder="${L('Ej.: Estirar 10 minutos')}" value="${esc(h.n)}"><div class="lbl">${L('Icono')}</div>
+   <div class="optrow" data-k="em">${HAB_EMO.map(x=>`<button class="chip${x===emo?' on':''}" data-e="${x}" style="font-size:20px;padding:6px 10px">${x}</button>`).join('')}</div>
+   <button class="btn" data-k="ok">${L('Guardar')}</button>${id?`<div class="gap"></div><button class="btn ghost" data-k="del" style="color:#c0392b">${L('Eliminar hábito')}</button>`:''}`,(se,o)=>{
+   $$('[data-e]',se).forEach(x=>x.onclick=()=>{emo=x.dataset.e;$$('[data-e]',se).forEach(y=>y.classList.toggle('on',y===x))});
+   se.querySelector('[data-k=ok]').onclick=()=>{const n=se.querySelector('[data-k=n]').value.trim();if(!n)return;closeSheet(o);if(id){h.n=n;h.e=emo;saveH();draw();refreshAll()}else addHabit(emo,n)};
+   const d=se.querySelector('[data-k=del]');if(d)d.onclick=async()=>{closeSheet(o);if(await ask(L('¿Eliminar hábito?'),L('Se borrará también su historial.'),L('Eliminar'),true)){HB.list=HB.list.filter(x=>x.id!==id);for(const k in HB.log){HB.log[k]=HB.log[k].filter(x=>x!==id);if(!HB.log[k].length)delete HB.log[k]}saveH();draw();refreshAll()}}})};
+ el.querySelector('[data-k=add]').onclick=()=>{if(canAdd())editHabit(null)};
+ push(el,null,{refresh:draw});draw()}
+
+/* =================== WIDGET (Android) =================== */
+let wT;function widgetSync(){clearTimeout(wT);wT=setTimeout(async()=>{const PR=cap('Preferences'),W=cap('DiariaWidget');if(!PR)return;
+ try{const t0=today();const td=T.filter(t=>t.date===t0);const pend=sortTasks(T.filter(t=>!t.done&&t.date&&t.date<=t0));const st=streaks();const mo=M[t0];
+  const hd=HB.list.filter(h=>habDone(h.id,t0)).length;
+  const data={v:1,day:t0,newDay:L('¡Nuevo día! Toca para empezar'),locked:!!S.lock,date:capz(fmtLong(t0)),streak:st.cur,
+   mood:mo?MOODS[mo].e:'',moodTxt:mo?L(MOODS[mo].n):L('¿Cómo estás hoy?'),
+   tasks:S.lock?[]:pend.slice(0,3).map(t=>(t.time?t.time+'  ':'')+t.title),
+   taskTxt:pend.length?(S.lock?L('{n} tareas pendientes').replace('{n}',pend.length):''):(td.length?L('¡Todo hecho por hoy! 🎉'):L('Nada pendiente hoy')),
+   more:!S.lock&&pend.length>3?'+'+(pend.length-3):'',
+   habits:HB.list.length?hd+'/'+HB.list.length+' '+L('hábitos'):'',
+   write:L('Escribir'),task:L('Tarea'),streakTxt:L('días'),
+   bg:(THEMES[S.theme]||THEMES.papel).v.bg,ink:(THEMES[S.theme]||THEMES.papel).v.ink,accent:(THEMES[S.theme]||THEMES.papel).v.accent,muted:(THEMES[S.theme]||THEMES.papel).v.muted};
+  await PR.set({key:'widget',value:JSON.stringify(data)});if(W)await W.refresh()}catch(e){}},400)}
+function handleLaunch(){const A=cap('App');if(!A)return;const go=u=>{if(!u||!/^com\.fibla\.diaria:/.test(u))return;setTimeout(()=>{if(locked)return;
+  if(/\/\/new/.test(u))openEditor(null,{date:today()});else if(/\/\/task/.test(u)){ui.tab='plan';ui.planMode='dia';ui.planDay=today();renderTab();openTask(null,{date:today()})}else if(/\/\/plan/.test(u)){ui.tab='plan';renderTab()}},300)};
+ try{A.getLaunchUrl().then(r=>go(r&&r.url))}catch(e){}try{A.addListener('appUrlOpen',e=>go(e&&e.url))}catch(e){}}
 
 /* =================== PLANIFICADOR =================== */
 const REPS={none:'No se repite',daily:'Cada día',weekdays:'Laborables (L–V)',weekly:'Cada semana',monthly:'Cada mes'};
@@ -1089,9 +1221,11 @@ function setupNative(){const A=cap('App');if(!A)return;
  try{const SC=cap('SplashScreen');SC&&SC.hide()}catch(e){}}
 
 /* ---------- arranque ---------- */
-async function boot(){await DB.open();try{const s=await DB.get('meta','settings');if(s)S={...DEF,...s};M=(await DB.get('meta','moods'))||{};T=(await DB.get('meta','tasks'))||[];E=((await DB.all('entries'))||[]).map(e=>({tags:[],photos:[],...e}))}catch(e){console.error(e)}
- S.opens=(S.opens||0)+1;if(TEST_UNLOCK){S.pro=true;S.proDemo=true}saveS();applyTheme();setupNative();
- if(!S.onb){onboarding();return}render();if(S.lock&&S.pin)showLock();if(S.rem)schedReminder()}
+async function boot(){await DB.open();try{const s=await DB.get('meta','settings');if(s)S={...DEF,...s};VAULT=(await DB.get('meta','vault'))||null}catch(e){console.error(e)}
+ setLang();S.opens=(S.opens||0)+1;if(TEST_UNLOCK){S.pro=true;S.proDemo=true}saveS();applyTheme();setupNative();
+ if(S.onb&&S.lock&&(VAULT||S.pin))await bootUnlock();
+ await loadData();
+ if(!S.onb){onboarding();return}render();if(S.rem)schedReminder();widgetSync();handleLaunch()}
 boot();
 </script>
 </body>
